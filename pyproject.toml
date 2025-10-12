@@ -1,0 +1,89 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marketpulse-ai"
+version = "0.1.0"
+description = "E-commerce competitor monitoring, ScraperOps & price-action mini-CRM"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=6.1,<6.2",
+    "djangorestframework>=3.18.3",
+    "djangorestframework-simplejwt>=5.5.1",
+    "drf-spectacular>=0.30.0",
+    "django-cors-headers>=4.9.0",
+    "django-filter>=26.1",
+    "django-stubs-ext>=6.1.0",
+    "python-dotenv>=1.0.1",
+    "pydantic>=2.10.0",
+    "huey>=3.5.0",
+    "httpx>=0.28.1",
+    "beautifulsoup4>=4.13.0",
+    "lxml>=5.3.0",
+    "playwright>=1.50.0",
+    "scrapy>=2.14.0",
+    "PyYAML>=6.0.2",
+    "google-genai>=1.10.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.9.0",
+    "django-stubs[compatible-mypy]>=6.1.0,<6.2",
+    "djangorestframework-stubs>=3.18.1",
+    "types-PyYAML>=6.0.12",
+    "types-beautifulsoup4>=4.12.0",
+    "pytest>=8.3.0",
+    "pytest-django>=4.10.0",
+    "pre-commit>=4.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["config*", "apps*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["backend", "bot", "scripts"]
+extend-exclude = ["**/migrations/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ", "SIM", "RUF"]
+ignore = ["DJ001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "apps"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "backend"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict = true
+disallow_subclassing_any = false
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = [
+    "rest_framework_simplejwt.*",
+    "corsheaders.*",
+    "django_filters.*",
+    "huey.*",
+    "scrapy.*",
+    "lxml.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["apps.scrapers.tasks"]
+disallow_untyped_decorators = false
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+addopts = "-ra -q"
