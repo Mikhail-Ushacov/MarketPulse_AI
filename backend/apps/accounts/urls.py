@@ -1,0 +1,21 @@
+"""Auth & user endpoints mounted under /api/v1/auth/."""
+
+from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from apps.accounts.views import (
+    CustomTokenObtainPairView,
+    LogoutView,
+    MeView,
+    TelegramLinkCreateView,
+    UserDirectoryView,
+)
+
+urlpatterns = [
+    path("token/", CustomTokenObtainPairView.as_view(), name="token-obtain-pair"),
+    path("token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
+    path("logout/", LogoutView.as_view(), name="auth-logout"),
+    path("me/", MeView.as_view(), name="auth-me"),
+    path("users/", UserDirectoryView.as_view(), name="user-directory"),
+    path("telegram-link/", TelegramLinkCreateView.as_view(), name="telegram-link-create"),
+]
