@@ -25,6 +25,9 @@ dependencies = [
     "scrapy>=2.14.0",
     "PyYAML>=6.0.2",
     "google-genai>=1.10.0",
+    "gspread>=6.2.0",
+    "notion-client>=2.2.1",
+    "aiogram>=3.15.0",
 ]
 
 [project.optional-dependencies]
@@ -37,6 +40,7 @@ dev = [
     "pytest>=8.3.0",
     "pytest-django>=4.10.0",
     "pre-commit>=4.0.0",
+    "respx>=0.23.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -54,11 +58,11 @@ select = ["E", "F", "I", "UP", "B", "DJ", "SIM", "RUF"]
 ignore = ["DJ001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["config", "apps"]
+known-first-party = ["config", "apps", "bot"]
 
 [tool.mypy]
 python_version = "3.12"
-mypy_path = "backend"
+mypy_path = "backend,."
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 strict = true
 disallow_subclassing_any = false
@@ -72,11 +76,13 @@ module = [
     "huey.*",
     "scrapy.*",
     "lxml.*",
+    "gspread.*",
+    "notion_client.*",
 ]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["apps.scrapers.tasks"]
+module = ["apps.scrapers.tasks", "apps.integrations.tasks"]
 disallow_untyped_decorators = false
 
 [tool.django-stubs]
