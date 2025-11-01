@@ -59,6 +59,10 @@ INSTALLED_APPS = [
     "apps.sandbox.apps.SandboxConfig",
     "apps.catalog.apps.CatalogConfig",
     "apps.scrapers.apps.ScrapersConfig",
+    "apps.crm.apps.CrmConfig",
+    "apps.ai_advisor.apps.AiAdvisorConfig",
+    "apps.integrations.apps.IntegrationsConfig",
+    "apps.bot_api.apps.BotApiConfig",
 ]
 
 MIDDLEWARE = [
@@ -148,14 +152,38 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "IncidentStatusEnum": [
+            ("NEW", "New"),
+            ("INVESTIGATING", "Investigating"),
+            ("ACTION_TAKEN", "Action Taken"),
+            ("DISMISSED", "Dismissed"),
+        ],
+        "ScrapeRunStatusEnum": [
+            ("QUEUED", "Queued"),
+            ("RUNNING", "Running"),
+            ("SUCCESS", "Success"),
+            ("SELECTOR_BROKEN", "Selector Broken"),
+            ("FAILED", "Failed"),
+        ],
+        "DeliveryStatusEnum": [
+            ("DELIVERED", "Delivered"),
+            ("FAILED", "Failed"),
+        ],
+        "HealthStatusEnum": [("ok", "ok"), ("degraded", "degraded")],
+    },
 }
 
 # External service credentials (validated strictly on use; never simulated)
 BOT_SERVICE_TOKEN = os.environ.get("BOT_SERVICE_TOKEN", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "")
+GITHUB_SCRAPEROPS_LABELS = _env_list(
+    "GITHUB_SCRAPEROPS_LABELS",
+    "scraper-broken,automated",
+)
 GOOGLE_SERVICE_ACCOUNT_JSON_PATH = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON_PATH", "")
 GOOGLE_SHEETS_SPREADSHEET_ID = os.environ.get("GOOGLE_SHEETS_SPREADSHEET_ID", "")
 NOTION_TOKEN = os.environ.get("NOTION_TOKEN", "")
