@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DemoShop Catalog - Page {{ page_obj.number }}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #18181b; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+    .product-card { border: 1px solid #e4e4e7; border-radius: 6px; padding: 1rem; }
+    .product-price { font-family: monospace; font-weight: 700; font-size: 1.1rem; }
+    .pagination { margin-top: 2rem; display: flex; gap: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>DemoShop Competitor Catalog (Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }})</h1>
+  <div class="grid">
+    {% for item in page_obj %}
+      <article class="product-card" data-sku="{{ item.sku }}">
+        <span class="category-tag">{{ item.category }}</span>
+        <h2 class="product-title">
+          {% if item.render_mode == "SPA" %}
+            <a class="product-link" href="{% url 'sandbox-spa-product' slug=item.slug %}">{{ item.title }}</a>
+          {% else %}
+            <a class="product-link" href="{% url 'sandbox-ssr-product' slug=item.slug %}">{{ item.title }}</a>
+          {% endif %}
+        </h2>
+        <div class="product-price">{{ item.price }} {{ item.currency }}</div>
+        <div class="stock-status">{% if item.in_stock %}In Stock{% else %}Out of Stock{% endif %}</div>
+      </article>
+    {% endfor %}
+  </div>
+  <nav class="pagination" aria-label="Catalog pagination">
+    {% if page_obj.has_previous %}
+      <a class="prev-page" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a class="next-page" href="?page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+  </nav>
+</body>
+</html>

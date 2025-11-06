@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ product.title }} | DemoShop SPA</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #18181b; }
+    .price-box { margin: 1rem 0; padding: 1rem; border: 1px solid #e4e4e7; border-radius: 6px; }
+    .product-price, .price-v2-obfuscated { font-family: monospace; font-size: 1.5rem; font-weight: 700; }
+    .review-item { border-top: 1px solid #f4f4f5; padding: 0.75rem 0; }
+  </style>
+</head>
+<body>
+  <a href="{% url 'sandbox-catalog' %}">← Catalog</a>
+  <main id="app" data-hydrated="false" data-api-url="{% url 'sandbox-product-json' slug=product.slug %}">
+    <p class="loading-skeleton">Loading live offer from pricing engine...</p>
+  </main>
+
+  <script>
+    (function hydrateProduct() {
+      const root = document.getElementById("app");
+      const apiUrl = root.getAttribute("data-api-url");
+
+      // Intentional delay so non-JS HTTPX scrapers only see the loading shell
+      setTimeout(async () => {
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+
+        root.replaceChildren();
+
+        const title = document.createElement("h1");
+        title.className = "product-title";
+        title.textContent = data.title;
+        root.appendChild(title);
+
+        const sku = document.createElement("p");
+        sku.className = "product-sku";
+        sku.textContent = "SKU: " + data.sku;
+        root.appendChild(sku);
+
+        const box = document.createElement("div");
+        box.className = "price-box";
+
+        const priceSpan = document.createElement("span");
+        priceSpan.className = data.broken_selector_mode ? "price-v2-obfuscated" : "product-price";
+        priceSpan.textContent = data.price + " " + data.currency;
+        box.appendChild(priceSpan);
+
+        const stockDiv = document.createElement("div");
+        stockDiv.className = "stock-status";
+        stockDiv.textContent = data.in_stock ? "In Stock" : "Out of Stock";
+        box.appendChild(stockDiv);
+
+        const ratingDiv = document.createElement("div");
+        ratingDiv.className = "product-rating";
+        ratingDiv.textContent = "Rating: " + data.rating;
+        box.appendChild(ratingDiv);
+
+        root.appendChild(box);
+
+        const revSection = document.createElement("section");
+        revSection.className = "reviews-section";
+        const revHeader = document.createElement("h2");
+        revHeader.innerHTML = 'Customer Reviews (<span class="reviews-count"></span>)';
+        revHeader.querySelector(".reviews-count").textContent = String(data.reviews.length);
+        revSection.appendChild(revHeader);
+
+        for (const rev of data.reviews) {
+          const article = document.createElement("article");
+          article.className = "review-item";
+          const author = document.createElement("strong");
+          author.className = "review-author";
+          author.textContent = rev.author;
+          const score = document.createElement("span");
+          score.className = "review-score";
+          score.textContent = " — " + rev.rating + "/5";
+          const text = document.createElement("p");
+          text.className = "review-text";
+          text.textContent = rev.text;
+          article.append(author, score, text);
+          revSection.appendChild(article);
+        }
+
+        root.appendChild(revSection);
+        root.setAttribute("data-hydrated", "true");
+      }, 350);
+    })();
+  </script>
+</body>
+</html>
