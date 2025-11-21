@@ -1,0 +1,15 @@
+slug: demoshop-catalog-scrapy
+competitor_slug: demoshop
+engine: SCRAPY
+schedule_cron: "0 3 * * *"
+timeout_seconds: 30.0
+capture_screenshot: false
+start_urls:
+  - "http://127.0.0.1:8000/sandbox/shop/catalog/"
+discovery_selectors:
+  item_card: "article.product-card"
+  title: "h2.product-title a.product-link::text"
+  link: "h2.product-title a.product-link::attr(href)"
+  price: "div.product-price::text"
+  sku_attr: "data-sku"
+  next_page: "nav.pagination a.next-page::attr(href)"

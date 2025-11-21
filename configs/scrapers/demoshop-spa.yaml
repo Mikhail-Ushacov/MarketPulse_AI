@@ -1,0 +1,16 @@
+slug: demoshop-spa
+competitor_slug: demoshop
+engine: PLAYWRIGHT
+schedule_cron: "0 */6 * * *"
+timeout_seconds: 20.0
+wait_for_selector: "main#app[data-hydrated='true']"
+capture_screenshot: true
+selectors:
+  price: ".price-box .product-price"
+  stock: ".price-box .stock-status"
+  out_of_stock_keyword: "out of stock"
+  rating: ".price-box .product-rating"
+  review_item: ".reviews-section .review-item"
+  review_author: ".review-author"
+  review_score: ".review-score"
+  review_text: ".review-text"
