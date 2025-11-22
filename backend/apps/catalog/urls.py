@@ -1,15 +1,11 @@
-"""Catalog routes mounted under /api/v1/catalog/."""
-
-from django.urls import include, path
-from rest_framework.routers import DefaultRouter
+"""Declarative ViewSet registration for /api/v1/catalog/*."""
 
 from apps.catalog.views import CompetitorListingViewSet, CompetitorViewSet, ProductViewSet
 
-router = DefaultRouter()
-router.register("competitors", CompetitorViewSet, basename="competitor")
-router.register("products", ProductViewSet, basename="product")
-router.register("listings", CompetitorListingViewSet, basename="listing")
+API_NAMESPACE = "catalog"
 
-urlpatterns = [
-    path("", include(router.urls)),
-]
+VIEWSETS = (
+    ("competitors", CompetitorViewSet, "competitor"),
+    ("products", ProductViewSet, "product"),
+    ("listings", CompetitorListingViewSet, "listing"),
+)

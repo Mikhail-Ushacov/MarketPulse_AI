@@ -67,7 +67,7 @@ class CompetitorListingViewSet(viewsets.ModelViewSet[CompetitorListing]):
     permission_classes = (IsOperatorOrAdmin,)
 
     @extend_schema(responses=PriceSnapshotSerializer(many=True))
-    @action(detail=True, methods=["get"], url_path="snapshots")
+    @action(detail=True, methods=["get"], url_path="snapshots", pagination_class=None)
     def snapshots(self, request: Request, pk: str | None = None) -> Response:
         listing = self.get_object()
         qs = PriceSnapshot.objects.filter(listing=listing).order_by("-scraped_at")[:90]
