@@ -1,0 +1,228 @@
+"""Internal endpoints authenticated via X-Bot-Service-Token for aiogram 3.x."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers, status
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.models import TelegramLinkToken, User
+from apps.catalog.models import CompetitorListing
+from apps.common.permissions import BotServicePermission
+from apps.crm.models import PriceIncident
+from apps.crm.services import (
+    OPEN_STATUSES,
+    InvalidIncidentTransitionError,
+    transition_incident,
+)
+from apps.scrapers.models import ScrapeRun
+from apps.scrapers.tasks import run_listing_scrape_task
+
+
+class BotLinkInputSerializer(serializers.Serializer[dict[str, Any]]):
+    code = serializers.CharField(min_length=4, max_length=12)
+    telegram_chat_id = serializers.IntegerField()
+    telegram_username = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class BotIncidentTransitionInputSerializer(serializers.Serializer[dict[str, Any]]):
+    telegram_chat_id = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=PriceIncident.Status.choices)
+
+
+def _get_linked_user(chat_id_raw: str | None) -> User | None:
+    if not chat_id_raw or not chat_id_raw.lstrip("-").isdigit():
+        return None
+    return User.objects.filter(is_active=True, telegram_chat_id=int(chat_id_raw)).first()
+
+class BotScrapeSkuInputSerializer(serializers.Serializer[dict[str, Any]]):
+    telegram_chat_id = serializers.IntegerField()
+
+class BotLinkAccountView(APIView):
+    """Redeem a one-time `/link <code>` token and bind Telegram chat_id to a CRM User."""
+    
+    authentication_classes = ()
+    permission_classes = (BotServicePermission,)
+
+    @extend_schema(request=BotLinkInputSerializer, responses={200: dict})
+    def post(self, request: Request) -> Response:
+        serializer = BotLinkInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        code = serializer.validated_data["code"].strip().upper()
+        chat_id = int(serializer.validated_data["telegram_chat_id"])
+        tg_username = serializer.validated_data.get("telegram_username", "")
+
+        token_obj = TelegramLinkToken.objects.select_related("user").filter(code=code).first()
+        if token_obj is None or not token_obj.is_valid():
+            return Response(
+                {"detail": "Invalid or expired link code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Detach chat_id if previously linked to another account
+        User.objects.filter(telegram_chat_id=chat_id).exclude(id=token_obj.user_id).update(
+            telegram_chat_id=None,
+            telegram_username="",
+        )
+        token_obj.user.telegram_chat_id = chat_id
+        token_obj.user.telegram_username = tg_username
+        token_obj.user.save(update_fields=["telegram_chat_id", "telegram_username"])
+
+        token_obj.used_at = timezone.now()
+        token_obj.save(update_fields=["used_at", "updated_at"])
+
+        return Response(
+            {"username": token_obj.user.username, "role": token_obj.user.role},
+            status=status.HTTP_200_OK,
+        )
+
+
+class BotSummaryView(APIView):
+    """Return high-level monitoring status for `/status` command."""
+
+    authentication_classes = ()
+    permission_classes = (BotServicePermission,)
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        user = _get_linked_user(request.query_params.get("telegram_chat_id"))
+        if user is None:
+            return Response(
+                {"detail": "Telegram chat is not linked to a MarketPulse user."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        open_incidents = PriceIncident.objects.filter(status__in=OPEN_STATUSES).count()
+        active_listings = CompetitorListing.objects.filter(is_active=True).count()
+        recent_runs = list(
+            ScrapeRun.objects.select_related("profile")
+            .order_by("-created_at")[:5]
+            .values("profile__slug", "status", "duration_ms")
+        )
+        return Response(
+            {
+                "username": user.username,
+                "role": user.role,
+                "open_incidents": open_incidents,
+                "active_listings": active_listings,
+                "recent_runs": recent_runs,
+            }
+        )
+
+class BotIncidentItemSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.UUIDField()
+    sku = serializers.CharField()
+    severity = serializers.CharField()
+    status = serializers.CharField()
+    title = serializers.CharField()
+
+class BotIncidentsListView(APIView):
+    """Return up to 8 open CRM incidents for `/incidents` command."""
+
+    authentication_classes = ()
+    permission_classes = (BotServicePermission,)
+
+    @extend_schema(responses={200: BotIncidentItemSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        user = _get_linked_user(request.query_params.get("telegram_chat_id"))
+        if user is None:
+            return Response(
+                {"detail": "Telegram chat is not linked."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        incidents = PriceIncident.objects.filter(status__in=OPEN_STATUSES).select_related(
+            "listing__product",
+            "listing__competitor",
+        )[:8]
+        items = [
+            {
+                "id": str(inc.id),
+                "sku": inc.listing.product.sku,
+                "severity": inc.severity,
+                "status": inc.status,
+                "title": inc.title,
+            }
+            for inc in incidents
+        ]
+        return Response(items)
+
+
+class BotIncidentTransitionView(APIView):
+    """Apply a CRM transition triggered via Telegram inline keyboard button."""
+
+    authentication_classes = ()
+    permission_classes = (BotServicePermission,)
+
+    @extend_schema(request=BotIncidentTransitionInputSerializer, responses={200: dict})
+    def patch(self, request: Request, pk: str) -> Response:
+        serializer = BotIncidentTransitionInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        chat_id = str(serializer.validated_data["telegram_chat_id"])
+        user = _get_linked_user(chat_id)
+        if user is None:
+            return Response({"detail": "Telegram chat is not linked."}, status=403)
+
+        incident = get_object_or_404(PriceIncident, pk=pk)
+        try:
+            updated = transition_incident(
+                incident,
+                new_status=serializer.validated_data["status"],
+                actor=user,
+                comment="Updated via Telegram bot.",
+            )
+        except InvalidIncidentTransitionError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"id": str(updated.id), "status": updated.status})
+
+
+class BotScrapeBySkuView(APIView):
+    """Trigger immediate Huey scrape for all active listings matching `<sku>`."""
+
+    authentication_classes = ()
+    permission_classes = (BotServicePermission,)
+
+    @extend_schema(request=BotScrapeSkuInputSerializer, responses={202: dict})
+    def post(self, request: Request, sku: str) -> Response:
+        serializer = BotScrapeSkuInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        chat_id = serializer.validated_data["telegram_chat_id"]
+        user = _get_linked_user(str(chat_id))
+        if user is None:
+            return Response({"detail": "Telegram chat is not linked."}, status=403)
+
+        listings = list(
+            CompetitorListing.objects.select_related("scraper_profile").filter(
+                product__sku__iexact=sku.strip(),
+                is_active=True,
+            )
+        )
+        if not listings:
+            return Response(
+                {"detail": f"No active competitor listings found for SKU '{sku}'."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        run_ids: list[str] = []
+        for listing in listings:
+            run = ScrapeRun.objects.create(
+                profile=listing.scraper_profile,
+                listing=listing,
+                triggered_by=ScrapeRun.TriggeredBy.BOT,
+                status=ScrapeRun.Status.QUEUED,
+            )
+            run_listing_scrape_task(str(listing.id), str(run.id), ScrapeRun.TriggeredBy.BOT)
+            run_ids.append(str(run.id))
+
+        return Response(
+            {"sku": sku.upper(), "queued_runs": len(run_ids), "run_ids": run_ids},
+            status=status.HTTP_202_ACCEPTED,
+        )
