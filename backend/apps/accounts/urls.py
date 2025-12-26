@@ -1,4 +1,4 @@
-"""Auth & user endpoints mounted under /api/v1/auth/."""
+"""Auth & user endpoints auto-mounted under /api/v1/auth/."""
 
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -10,6 +10,8 @@ from apps.accounts.views import (
     TelegramLinkCreateView,
     UserDirectoryView,
 )
+
+URL_PREFIX = "api/v1/auth/"
 
 urlpatterns = [
     path("token/", CustomTokenObtainPairView.as_view(), name="token-obtain-pair"),

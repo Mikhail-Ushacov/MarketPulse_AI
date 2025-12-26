@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.catalog.models import CompetitorListing, PriceSnapshot, Product
+from apps.crm.models import IncidentNote, PriceIncident
 from apps.sandbox.models import SandboxProduct
 from apps.scrapers.models import ScraperProfile
 from apps.scrapers.services import sync_yaml_configs_from_disk
@@ -218,9 +219,10 @@ class Command(BaseCommand):
             if not listing.snapshots.exists():
                 base_price = item["old_price"] or item["price"]
                 for days_ago in range(13, -1, -1):
-                    # Deterministic gentle curve ending at current sandbox price
-                    step_price = sandbox_obj.price if days_ago == 0 else (
-                        base_price - Decimal(str((13 - days_ago) * 15))
+                    step_price = (
+                        sandbox_obj.price
+                        if days_ago == 0
+                        else base_price - Decimal(str((13 - days_ago) * 15))
                     )
                     PriceSnapshot.objects.create(
                         listing=listing,
@@ -233,11 +235,48 @@ class Command(BaseCommand):
                     )
                     created_snapshots += 1
 
+        if not PriceIncident.objects.exists():
+            first_listing = CompetitorListing.objects.filter(product__sku="MN-U2723-03").first()
+            if first_listing and first_listing.snapshots.exists():
+                inc1 = PriceIncident.objects.create(
+                    listing=first_listing,
+                    trigger_snapshot=first_listing.snapshots.first(),
+                    incident_type=PriceIncident.IncidentType.PRICE_DROP,
+                    status=PriceIncident.Status.NEW,
+                    severity=PriceIncident.Severity.HIGH,
+                    title="MN-U2723-03: Competitor undercut to 23490.00 UAH",
+                    summary="Demoshop dropped price from 24990.00 to 23490.00 UAH (-6.0%).",
+                    price_delta_pct=Decimal("-6.00"),
+                    competitor_price=Decimal("23490.00"),
+                    our_price_at_trigger=first_listing.product.our_price,
+                )
+                IncidentNote.objects.create(
+                    incident=inc1,
+                    note_type=IncidentNote.NoteType.STATUS_CHANGE,
+                    body="Auto-detected by initial market baseline.",
+                )
+
+            oos_listing = CompetitorListing.objects.filter(product__sku="AU-XM5-04").first()
+            if oos_listing and oos_listing.snapshots.exists():
+                PriceIncident.objects.create(
+                    listing=oos_listing,
+                    trigger_snapshot=oos_listing.snapshots.first(),
+                    incident_type=PriceIncident.IncidentType.OUT_OF_STOCK,
+                    status=PriceIncident.Status.INVESTIGATING,
+                    severity=PriceIncident.Severity.MEDIUM,
+                    assigned_to=op_user,
+                    title="AU-XM5-04: Competitor out of stock at Demoshop",
+                    summary="Demoshop listing is out of stock; evaluate holding margin.",
+                    competitor_price=Decimal("13990.00"),
+                    our_price_at_trigger=oos_listing.product.our_price,
+                )
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seed complete: profiles={len(profiles)}, "
                 f"products={Product.objects.count()}, "
                 f"listings={CompetitorListing.objects.count()}, "
+                f"incidents={PriceIncident.objects.count()}, "
                 f"snapshots_created={created_snapshots}"
             )
         )
