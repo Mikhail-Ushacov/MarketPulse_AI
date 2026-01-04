@@ -1,0 +1,52 @@
+"""Shared pytest fixtures for MarketPulse AI backend test suite."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+import pytest
+from rest_framework.test import APIClient
+
+from apps.accounts.models import User
+from apps.sandbox.models import SandboxProduct
+
+
+@pytest.fixture
+def admin_user(db: object) -> User:
+    user = User.objects.create_user(
+        username="test_admin",
+        email="admin@example.com",
+        password="strong-pass-123",
+        role=User.Role.ADMIN,
+        is_staff=True,
+    )
+    return user
+
+
+@pytest.fixture
+def operator_user(db: object) -> User:
+    return User.objects.create_user(
+        username="test_operator",
+        email="operator@example.com",
+        password="strong-pass-123",
+        role=User.Role.OPERATOR,
+    )
+
+
+@pytest.fixture
+def api_client() -> APIClient:
+    return APIClient()
+
+
+@pytest.fixture
+def sample_ssr_product(db: object) -> SandboxProduct:
+    return SandboxProduct.objects.create(
+        slug="sample-keyboard",
+        sku="SKU-SSR-1",
+        title="Sample Mechanical Keyboard",
+        category="Peripherals",
+        price=Decimal("3200.00"),
+        in_stock=True,
+        render_mode=SandboxProduct.RenderMode.SSR,
+        reviews_json=[{"author": "Tester", "rating": 5, "text": "Solid build."}],
+    )
