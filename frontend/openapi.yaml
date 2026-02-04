@@ -1,0 +1,3754 @@
+openapi: 3.0.3
+info:
+  title: MarketPulse AI API
+  version: 0.1.0
+  description: Competitor price monitoring, ScraperOps & price-action mini-CRM
+paths:
+  /api/v1/ai/recommendations/:
+    get:
+      operationId: v1_ai_recommendations_list
+      description: List or retrieve Gemini recommendations across CRM incidents.
+      parameters:
+      - in: query
+        name: model_name
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: recommended_action
+        schema:
+          type: string
+          enum:
+          - FIX_SELECTOR
+          - HIGHLIGHT_VALUE
+          - HOLD_PRICE
+          - MATCH_PRICE
+        description: |-
+          * `MATCH_PRICE` - Match Competitor Price
+          * `HOLD_PRICE` - Hold Current Price
+          * `HIGHLIGHT_VALUE` - Highlight Value / Service
+          * `FIX_SELECTOR` - Fix Scraper CSS Selector
+      - in: query
+        name: respects_margin_floor
+        schema:
+          type: boolean
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAIRecommendationList'
+          description: ''
+  /api/v1/ai/recommendations/{id}/:
+    get:
+      operationId: v1_ai_recommendations_retrieve
+      description: List or retrieve Gemini recommendations across CRM incidents.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this ai recommendation.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIRecommendation'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      description: Invalidate the provided refresh token by adding it to the JWT blacklist.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: v1_auth_me_retrieve
+      description: Return the currently authenticated user profile.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+  /api/v1/auth/telegram-link/:
+    post:
+      operationId: v1_auth_telegram_link_create
+      description: Generate a short-lived `/link <code>` verification token for Telegram.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramLinkToken'
+          description: ''
+  /api/v1/auth/token/:
+    post:
+      operationId: v1_auth_token_create
+      description: Authenticate credentials and return access/refresh JWT + user metadata.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPairWithUser'
+          description: ''
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: v1_auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/auth/users/:
+    get:
+      operationId: v1_auth_users_list
+      description: List active operators/admins for CRM incident assignment dropdowns.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserProfile'
+          description: ''
+  /api/v1/bot/incidents/:
+    get:
+      operationId: v1_bot_incidents_list
+      description: Return up to 8 open CRM incidents for `/incidents` command.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BotIncidentItem'
+          description: ''
+  /api/v1/bot/incidents/{id}/:
+    patch:
+      operationId: v1_bot_incidents_partial_update
+      description: Apply a CRM transition triggered via Telegram inline keyboard button.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBotIncidentTransitionInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBotIncidentTransitionInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBotIncidentTransitionInputRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/bot/link/:
+    post:
+      operationId: v1_bot_link_create
+      description: Redeem a one-time `/link <code>` token and bind Telegram chat_id
+        to a CRM User.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotLinkInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BotLinkInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BotLinkInputRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/bot/listings/{sku}/scrape/:
+    post:
+      operationId: v1_bot_listings_scrape_create
+      description: Trigger immediate Huey scrape for all active listings matching
+        `<sku>`.
+      parameters:
+      - in: path
+        name: sku
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotScrapeSkuInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BotScrapeSkuInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BotScrapeSkuInputRequest'
+        required: true
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/bot/summary/:
+    get:
+      operationId: v1_bot_summary_retrieve
+      description: Return high-level monitoring status for `/status` command.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/catalog/competitors/:
+    get:
+      operationId: v1_catalog_competitors_list
+      description: CRUD API for tracked competitor domains.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCompetitorList'
+          description: ''
+    post:
+      operationId: v1_catalog_competitors_create
+      description: CRUD API for tracked competitor domains.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompetitorRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompetitorRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Competitor'
+          description: ''
+  /api/v1/catalog/competitors/{id}/:
+    get:
+      operationId: v1_catalog_competitors_retrieve
+      description: CRUD API for tracked competitor domains.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Competitor'
+          description: ''
+    put:
+      operationId: v1_catalog_competitors_update
+      description: CRUD API for tracked competitor domains.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompetitorRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompetitorRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Competitor'
+          description: ''
+    patch:
+      operationId: v1_catalog_competitors_partial_update
+      description: CRUD API for tracked competitor domains.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCompetitorRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCompetitorRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCompetitorRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Competitor'
+          description: ''
+    delete:
+      operationId: v1_catalog_competitors_destroy
+      description: CRUD API for tracked competitor domains.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/catalog/listings/:
+    get:
+      operationId: v1_catalog_listings_list
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      parameters:
+      - in: query
+        name: competitor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: last_in_stock
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCompetitorListingList'
+          description: ''
+    post:
+      operationId: v1_catalog_listings_create
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorListingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompetitorListingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompetitorListingRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorListing'
+          description: ''
+  /api/v1/catalog/listings/{id}/:
+    get:
+      operationId: v1_catalog_listings_retrieve
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor listing.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorListing'
+          description: ''
+    put:
+      operationId: v1_catalog_listings_update
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor listing.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorListingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompetitorListingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompetitorListingRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorListing'
+          description: ''
+    patch:
+      operationId: v1_catalog_listings_partial_update
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor listing.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCompetitorListingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCompetitorListingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCompetitorListingRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitorListing'
+          description: ''
+    delete:
+      operationId: v1_catalog_listings_destroy
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor listing.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/catalog/listings/{id}/scrape-now/:
+    post:
+      operationId: v1_catalog_listings_scrape_now_create
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor listing.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnqueuedScrapeResponse'
+          description: ''
+  /api/v1/catalog/listings/{id}/snapshots/:
+    get:
+      operationId: v1_catalog_listings_snapshots_list
+      description: Manage competitor URL bindings, retrieve price history, and trigger
+        scrapes.
+      parameters:
+      - in: query
+        name: competitor
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this competitor listing.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: last_in_stock
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: product
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PriceSnapshot'
+          description: ''
+  /api/v1/catalog/products/:
+    get:
+      operationId: v1_catalog_products_list
+      description: CRUD API for internal SKUs with nested competitor listing summaries.
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: currency
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductList'
+          description: ''
+    post:
+      operationId: v1_catalog_products_create
+      description: CRUD API for internal SKUs with nested competitor listing summaries.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+  /api/v1/catalog/products/{id}/:
+    get:
+      operationId: v1_catalog_products_retrieve
+      description: CRUD API for internal SKUs with nested competitor listing summaries.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+    put:
+      operationId: v1_catalog_products_update
+      description: CRUD API for internal SKUs with nested competitor listing summaries.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+    patch:
+      operationId: v1_catalog_products_partial_update
+      description: CRUD API for internal SKUs with nested competitor listing summaries.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProductRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProductRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProductRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+    delete:
+      operationId: v1_catalog_products_destroy
+      description: CRUD API for internal SKUs with nested competitor listing summaries.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/crm/incidents/:
+    get:
+      operationId: v1_crm_incidents_list
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      parameters:
+      - in: query
+        name: assigned_to
+        schema:
+          type: integer
+      - in: query
+        name: incident_type
+        schema:
+          type: string
+          enum:
+          - NEGATIVE_REVIEWS
+          - OUT_OF_STOCK
+          - PRICE_DROP
+          - SELECTOR_BROKEN
+        description: |-
+          * `PRICE_DROP` - Competitor Price Drop
+          * `OUT_OF_STOCK` - Competitor Out of Stock
+          * `NEGATIVE_REVIEWS` - Negative Reviews Spike
+          * `SELECTOR_BROKEN` - Scraper Selector Broken
+      - in: query
+        name: listing
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: severity
+        schema:
+          type: string
+          enum:
+          - CRITICAL
+          - HIGH
+          - LOW
+          - MEDIUM
+        description: |-
+          * `LOW` - Low
+          * `MEDIUM` - Medium
+          * `HIGH` - High
+          * `CRITICAL` - Critical
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ACTION_TAKEN
+          - DISMISSED
+          - INVESTIGATING
+          - NEW
+        description: |-
+          * `NEW` - New
+          * `INVESTIGATING` - Investigating
+          * `ACTION_TAKEN` - Action Taken
+          * `DISMISSED` - Dismissed
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPriceIncidentListList'
+          description: ''
+  /api/v1/crm/incidents/{id}/:
+    get:
+      operationId: v1_crm_incidents_retrieve
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price incident.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceIncidentDetail'
+          description: ''
+    put:
+      operationId: v1_crm_incidents_update
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price incident.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceIncidentAssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceIncidentAssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceIncidentAssignRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceIncidentAssign'
+          description: ''
+    patch:
+      operationId: v1_crm_incidents_partial_update
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price incident.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceIncidentAssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceIncidentAssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceIncidentAssignRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceIncidentAssign'
+          description: ''
+  /api/v1/crm/incidents/{id}/ai-analyze/:
+    post:
+      operationId: v1_crm_incidents_ai_analyze_create
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price incident.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIRecommendation'
+          description: ''
+  /api/v1/crm/incidents/{id}/notes/:
+    post:
+      operationId: v1_crm_incidents_notes_create
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price incident.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentNoteCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IncidentNoteCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IncidentNoteCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentNote'
+          description: ''
+  /api/v1/crm/incidents/{id}/transition/:
+    post:
+      operationId: v1_crm_incidents_transition_create
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this price incident.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentTransitionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IncidentTransitionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IncidentTransitionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceIncidentDetail'
+          description: ''
+  /api/v1/crm/incidents/stats/:
+    get:
+      operationId: v1_crm_incidents_stats_retrieve
+      description: Triage competitor pricing/stock/selector incidents and invoke Gemini
+        AI.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentStats'
+          description: ''
+  /api/v1/health/:
+    get:
+      operationId: v1_health_retrieve
+      description: Lightweight liveness & configuration diagnostics endpoint.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+  /api/v1/integrations/deliveries/:
+    get:
+      operationId: v1_integrations_deliveries_list
+      description: Read-only delivery audit trail across all outbound providers.
+      parameters:
+      - in: query
+        name: event_name
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: provider
+        schema:
+          type: string
+          enum:
+          - GITHUB_ISSUE
+          - GITHUB_YAML
+          - GOOGLE_SHEETS
+          - NOTION
+          - TELEGRAM
+          - WEBHOOK
+        description: |-
+          * `GITHUB_ISSUE` - GitHub ScraperOps Issue
+          * `GITHUB_YAML` - GitHub GitOps YAML
+          * `GOOGLE_SHEETS` - Google Sheets Export
+          * `NOTION` - Notion Digest
+          * `WEBHOOK` - Signed Webhook
+          * `TELEGRAM` - Telegram Alert
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - DELIVERED
+          - FAILED
+        description: |-
+          * `DELIVERED` - Delivered
+          * `FAILED` - Failed
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIntegrationDeliveryLogList'
+          description: ''
+  /api/v1/integrations/deliveries/{id}/:
+    get:
+      operationId: v1_integrations_deliveries_retrieve
+      description: Read-only delivery audit trail across all outbound providers.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this integration delivery log.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationDeliveryLog'
+          description: ''
+  /api/v1/integrations/export/google-sheets/:
+    post:
+      operationId: v1_integrations_export_google_sheets_create
+      description: Trigger immediate export of SKU pricing matrix into Google Sheets.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleSheetsExportResult'
+          description: ''
+  /api/v1/integrations/export/notion-digest/:
+    post:
+      operationId: v1_integrations_export_notion_digest_create
+      description: Trigger immediate creation of an open-incidents digest page in
+        Notion.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotionDigestResult'
+          description: ''
+  /api/v1/integrations/webhooks/:
+    get:
+      operationId: v1_integrations_webhooks_list
+      description: Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWebhookEndpointList'
+          description: ''
+    post:
+      operationId: v1_integrations_webhooks_create
+      description: Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+          description: ''
+  /api/v1/integrations/webhooks/{id}/:
+    get:
+      operationId: v1_integrations_webhooks_retrieve
+      description: Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this webhook endpoint.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+          description: ''
+    put:
+      operationId: v1_integrations_webhooks_update
+      description: Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this webhook endpoint.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WebhookEndpointRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+          description: ''
+    patch:
+      operationId: v1_integrations_webhooks_partial_update
+      description: Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this webhook endpoint.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWebhookEndpointRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWebhookEndpointRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWebhookEndpointRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+          description: ''
+    delete:
+      operationId: v1_integrations_webhooks_destroy
+      description: Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this webhook endpoint.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/integrations/webhooks/{id}/test-ping/:
+    post:
+      operationId: v1_integrations_webhooks_test_ping_create
+      description: Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this webhook endpoint.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationDeliveryLog'
+          description: ''
+  /api/v1/scrapers/profiles/:
+    get:
+      operationId: v1_scrapers_profiles_list
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      parameters:
+      - in: query
+        name: competitor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: engine
+        schema:
+          type: string
+          enum:
+          - HTTPX_BS4
+          - PLAYWRIGHT
+          - SCRAPY
+        description: |-
+          * `HTTPX_BS4` - HTTPX + BeautifulSoup4
+          * `PLAYWRIGHT` - Playwright Chromium
+          * `SCRAPY` - Scrapy Spider (Subprocess)
+      - in: query
+        name: is_enabled
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScraperProfileList'
+          description: ''
+    post:
+      operationId: v1_scrapers_profiles_create
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScraperProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScraperProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScraperProfileRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScraperProfile'
+          description: ''
+  /api/v1/scrapers/profiles/{id}/:
+    get:
+      operationId: v1_scrapers_profiles_retrieve
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this scraper profile.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScraperProfile'
+          description: ''
+    put:
+      operationId: v1_scrapers_profiles_update
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this scraper profile.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScraperProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScraperProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScraperProfileRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScraperProfile'
+          description: ''
+    patch:
+      operationId: v1_scrapers_profiles_partial_update
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this scraper profile.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedScraperProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedScraperProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedScraperProfileRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScraperProfile'
+          description: ''
+    delete:
+      operationId: v1_scrapers_profiles_destroy
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this scraper profile.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/scrapers/profiles/{id}/push-gitops/:
+    post:
+      operationId: v1_scrapers_profiles_push_gitops_create
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this scraper profile.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/scrapers/profiles/{id}/run-discovery/:
+    post:
+      operationId: v1_scrapers_profiles_run_discovery_create
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this scraper profile.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryEnqueueResponse'
+          description: ''
+  /api/v1/scrapers/profiles/validate-yaml/:
+    post:
+      operationId: v1_scrapers_profiles_validate_yaml_create
+      description: Manage YAML scraper configurations and launch bulk Scrapy discovery.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YamlValidationInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/YamlValidationInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/YamlValidationInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/YamlValidationResult'
+          description: ''
+  /api/v1/scrapers/runs/:
+    get:
+      operationId: v1_scrapers_runs_list
+      description: Read-only audit trail of scraper executions and diagnostic artifacts.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: profile
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - FAILED
+          - QUEUED
+          - RUNNING
+          - SELECTOR_BROKEN
+          - SUCCESS
+        description: |-
+          * `QUEUED` - Queued
+          * `RUNNING` - Running
+          * `SUCCESS` - Success
+          * `SELECTOR_BROKEN` - Selector Broken
+          * `FAILED` - Failed
+      - in: query
+        name: triggered_by
+        schema:
+          type: string
+          enum:
+          - BOT
+          - SCHEDULE
+          - USER
+        description: |-
+          * `USER` - User
+          * `SCHEDULE` - Schedule
+          * `BOT` - Telegram Bot
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScrapeRunList'
+          description: ''
+  /api/v1/scrapers/runs/{id}/:
+    get:
+      operationId: v1_scrapers_runs_retrieve
+      description: Read-only audit trail of scraper executions and diagnostic artifacts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this scrape run.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScrapeRun'
+          description: ''
+components:
+  schemas:
+    AIRecommendation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        incident:
+          type: string
+          format: uuid
+          readOnly: true
+        model_name:
+          type: string
+          readOnly: true
+        recommended_action:
+          allOf:
+          - $ref: '#/components/schemas/RecommendedActionEnum'
+          readOnly: true
+        suggested_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        min_safe_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        respects_margin_floor:
+          type: boolean
+          readOnly: true
+        sentiment_summary:
+          readOnly: true
+        rationale:
+          type: string
+          readOnly: true
+        confidence:
+          type: number
+          format: double
+          readOnly: true
+        prompt_tokens:
+          type: integer
+          readOnly: true
+          nullable: true
+        output_tokens:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - confidence
+      - created_at
+      - id
+      - incident
+      - min_safe_price
+      - model_name
+      - output_tokens
+      - prompt_tokens
+      - rationale
+      - recommended_action
+      - respects_margin_floor
+      - sentiment_summary
+      - suggested_price
+      - updated_at
+    BotIncidentItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        severity:
+          type: string
+        status:
+          type: string
+        title:
+          type: string
+      required:
+      - id
+      - severity
+      - sku
+      - status
+      - title
+    BotLinkInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 12
+        telegram_chat_id:
+          type: integer
+        telegram_username:
+          type: string
+          default: ''
+      required:
+      - code
+      - telegram_chat_id
+    BotScrapeSkuInputRequest:
+      type: object
+      properties:
+        telegram_chat_id:
+          type: integer
+      required:
+      - telegram_chat_id
+    Competitor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        base_url:
+          type: string
+          format: uri
+          maxLength: 300
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - base_url
+      - created_at
+      - id
+      - name
+      - slug
+    CompetitorListing:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        product:
+          type: string
+          format: uuid
+        product_sku:
+          type: string
+          readOnly: true
+        product_title:
+          type: string
+          readOnly: true
+        our_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        competitor:
+          type: string
+          format: uuid
+        competitor_name:
+          type: string
+          readOnly: true
+        scraper_profile:
+          type: string
+          format: uuid
+        scraper_engine:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        external_id:
+          type: string
+          maxLength: 80
+        last_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        last_in_stock:
+          type: boolean
+          readOnly: true
+          nullable: true
+        last_checked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        alert_drop_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - competitor
+      - competitor_name
+      - created_at
+      - id
+      - last_checked_at
+      - last_in_stock
+      - last_price
+      - our_price
+      - product
+      - product_sku
+      - product_title
+      - scraper_engine
+      - scraper_profile
+      - url
+    CompetitorListingRequest:
+      type: object
+      properties:
+        product:
+          type: string
+          format: uuid
+        competitor:
+          type: string
+          format: uuid
+        scraper_profile:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 500
+        external_id:
+          type: string
+          maxLength: 80
+        alert_drop_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        is_active:
+          type: boolean
+      required:
+      - competitor
+      - product
+      - scraper_profile
+      - url
+    CompetitorListingSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        competitor:
+          type: string
+          format: uuid
+        competitor_name:
+          type: string
+          readOnly: true
+        competitor_slug:
+          type: string
+          readOnly: true
+        scraper_profile:
+          type: string
+          format: uuid
+        scraper_slug:
+          type: string
+          readOnly: true
+        scraper_engine:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        last_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        last_in_stock:
+          type: boolean
+          readOnly: true
+          nullable: true
+        last_checked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        alert_drop_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        price_diff_pct:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        is_active:
+          type: boolean
+      required:
+      - competitor
+      - competitor_name
+      - competitor_slug
+      - id
+      - last_checked_at
+      - last_in_stock
+      - last_price
+      - price_diff_pct
+      - scraper_engine
+      - scraper_profile
+      - scraper_slug
+      - url
+    CompetitorListingSummaryRequest:
+      type: object
+      properties:
+        competitor:
+          type: string
+          format: uuid
+        scraper_profile:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 500
+        alert_drop_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        is_active:
+          type: boolean
+      required:
+      - competitor
+      - scraper_profile
+      - url
+    CompetitorRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        base_url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 300
+        is_active:
+          type: boolean
+      required:
+      - base_url
+      - name
+      - slug
+    CustomTokenObtainPairRequest:
+      type: object
+      description: Issue JWT pair enriched with role claim and user profile payload.
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - username
+    DeliveryStatusEnum:
+      enum:
+      - DELIVERED
+      - FAILED
+      type: string
+      description: |-
+        * `DELIVERED` - Delivered
+        * `FAILED` - Failed
+    DiscoveryEnqueueResponse:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        profile_id:
+          type: string
+          format: uuid
+      required:
+      - profile_id
+      - run_id
+      - status
+    EngineEnum:
+      enum:
+      - HTTPX_BS4
+      - PLAYWRIGHT
+      - SCRAPY
+      type: string
+      description: |-
+        * `HTTPX_BS4` - HTTPX + BeautifulSoup4
+        * `PLAYWRIGHT` - Playwright Chromium
+        * `SCRAPY` - Scrapy Spider (Subprocess)
+    EnqueuedScrapeResponse:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        listing_id:
+          type: string
+          format: uuid
+      required:
+      - listing_id
+      - run_id
+      - status
+    GoogleSheetsExportResult:
+      type: object
+      properties:
+        rows_exported:
+          type: integer
+        spreadsheet_url:
+          type: string
+          format: uri
+      required:
+      - rows_exported
+      - spreadsheet_url
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthStatusEnum'
+        database_vendor:
+          type: string
+        sqlite_journal_mode:
+          type: string
+          nullable: true
+        integrations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/IntegrationReadiness'
+      required:
+      - database_vendor
+      - integrations
+      - sqlite_journal_mode
+      - status
+    HealthStatusEnum:
+      enum:
+      - ok
+      - degraded
+      type: string
+      description: |-
+        * `ok` - ok
+        * `degraded` - degraded
+    IncidentNote:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        incident:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          type: integer
+          readOnly: true
+          nullable: true
+        author_username:
+          type: string
+          readOnly: true
+          default: ''
+        note_type:
+          allOf:
+          - $ref: '#/components/schemas/NoteTypeEnum'
+          readOnly: true
+        body:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - author_username
+      - body
+      - created_at
+      - id
+      - incident
+      - note_type
+    IncidentNoteCreateRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - body
+    IncidentStats:
+      type: object
+      properties:
+        total_open:
+          type: integer
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        by_severity:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - by_severity
+      - by_status
+      - total_open
+    IncidentStatusEnum:
+      enum:
+      - NEW
+      - INVESTIGATING
+      - ACTION_TAKEN
+      - DISMISSED
+      type: string
+      description: |-
+        * `NEW` - New
+        * `INVESTIGATING` - Investigating
+        * `ACTION_TAKEN` - Action Taken
+        * `DISMISSED` - Dismissed
+    IncidentTransitionRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/IncidentStatusEnum'
+        comment:
+          type: string
+          default: ''
+      required:
+      - status
+    IncidentTypeEnum:
+      enum:
+      - PRICE_DROP
+      - OUT_OF_STOCK
+      - NEGATIVE_REVIEWS
+      - SELECTOR_BROKEN
+      type: string
+      description: |-
+        * `PRICE_DROP` - Competitor Price Drop
+        * `OUT_OF_STOCK` - Competitor Out of Stock
+        * `NEGATIVE_REVIEWS` - Negative Reviews Spike
+        * `SELECTOR_BROKEN` - Scraper Selector Broken
+    IntegrationDeliveryLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/ProviderEnum'
+          readOnly: true
+        event_name:
+          type: string
+          readOnly: true
+        target:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          readOnly: true
+        http_status:
+          type: integer
+          readOnly: true
+          nullable: true
+        attempts:
+          type: integer
+          readOnly: true
+        request_payload:
+          readOnly: true
+        response_excerpt:
+          type: string
+          readOnly: true
+        latency_ms:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attempts
+      - created_at
+      - event_name
+      - http_status
+      - id
+      - latency_ms
+      - provider
+      - request_payload
+      - response_excerpt
+      - status
+      - target
+    IntegrationReadiness:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        missing_env_vars:
+          type: array
+          items:
+            type: string
+      required:
+      - configured
+      - missing_env_vars
+    LogoutRequest:
+      type: object
+      description: Input schema for blacklisting a refresh token on logout.
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    NoteTypeEnum:
+      enum:
+      - COMMENT
+      - STATUS_CHANGE
+      - ASSIGNMENT
+      - AI_GENERATED
+      type: string
+      description: |-
+        * `COMMENT` - Operator Comment
+        * `STATUS_CHANGE` - Status Change
+        * `ASSIGNMENT` - Assignment
+        * `AI_GENERATED` - AI Analysis
+    NotionDigestResult:
+      type: object
+      properties:
+        page_id:
+          type: string
+        page_url:
+          type: string
+        incidents_included:
+          type: integer
+      required:
+      - incidents_included
+      - page_id
+      - page_url
+    PaginatedAIRecommendationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIRecommendation'
+    PaginatedCompetitorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Competitor'
+    PaginatedCompetitorListingList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompetitorListing'
+    PaginatedIntegrationDeliveryLogList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrationDeliveryLog'
+    PaginatedPriceIncidentListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceIncidentList'
+    PaginatedProductList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+    PaginatedScrapeRunList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScrapeRun'
+    PaginatedScraperProfileList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScraperProfile'
+    PaginatedWebhookEndpointList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEndpoint'
+    PatchedBotIncidentTransitionInputRequest:
+      type: object
+      properties:
+        telegram_chat_id:
+          type: integer
+        status:
+          $ref: '#/components/schemas/IncidentStatusEnum'
+    PatchedCompetitorListingRequest:
+      type: object
+      properties:
+        product:
+          type: string
+          format: uuid
+        competitor:
+          type: string
+          format: uuid
+        scraper_profile:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 500
+        external_id:
+          type: string
+          maxLength: 80
+        alert_drop_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        is_active:
+          type: boolean
+    PatchedCompetitorRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        base_url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 300
+        is_active:
+          type: boolean
+    PatchedPriceIncidentAssignRequest:
+      type: object
+      properties:
+        assigned_to:
+          type: integer
+          nullable: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+    PatchedProductRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 64
+        title:
+          type: string
+          minLength: 1
+          maxLength: 220
+        category:
+          type: string
+          minLength: 1
+          maxLength: 80
+        our_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cost_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 8
+        min_margin_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+    PatchedScraperProfileRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        competitor:
+          type: string
+          format: uuid
+        engine:
+          $ref: '#/components/schemas/EngineEnum'
+        yaml_path:
+          type: string
+          maxLength: 300
+        config_yaml:
+          type: string
+          minLength: 1
+        schedule_cron:
+          type: string
+          minLength: 1
+          maxLength: 64
+        is_enabled:
+          type: boolean
+    PatchedWebhookEndpointRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        target_url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 500
+        secret_key:
+          type: string
+          writeOnly: true
+          minLength: 1
+        subscribed_events: {}
+        is_active:
+          type: boolean
+    PriceIncidentAssign:
+      type: object
+      properties:
+        assigned_to:
+          type: integer
+          nullable: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+    PriceIncidentAssignRequest:
+      type: object
+      properties:
+        assigned_to:
+          type: integer
+          nullable: true
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+    PriceIncidentDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        listing:
+          type: string
+          format: uuid
+          readOnly: true
+        product_sku:
+          type: string
+          readOnly: true
+        product_title:
+          type: string
+          readOnly: true
+        competitor_name:
+          type: string
+          readOnly: true
+        incident_type:
+          allOf:
+          - $ref: '#/components/schemas/IncidentTypeEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IncidentStatusEnum'
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        assigned_to:
+          type: integer
+          readOnly: true
+          nullable: true
+        assigned_to_username:
+          type: string
+          readOnly: true
+          default: ''
+        title:
+          type: string
+          readOnly: true
+        price_delta_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        competitor_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        our_price_at_trigger:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        has_ai_recommendation:
+          type: boolean
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        listing_url:
+          type: string
+          readOnly: true
+        trigger_snapshot:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        trigger_run:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        screenshot_url:
+          type: string
+          nullable: true
+          readOnly: true
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentNote'
+          readOnly: true
+        ai_recommendation:
+          allOf:
+          - $ref: '#/components/schemas/AIRecommendation'
+          readOnly: true
+          nullable: true
+      required:
+      - ai_recommendation
+      - assigned_to
+      - assigned_to_username
+      - competitor_name
+      - competitor_price
+      - created_at
+      - has_ai_recommendation
+      - id
+      - incident_type
+      - listing
+      - listing_url
+      - notes
+      - our_price_at_trigger
+      - price_delta_pct
+      - product_sku
+      - product_title
+      - resolved_at
+      - screenshot_url
+      - severity
+      - status
+      - summary
+      - title
+      - trigger_run
+      - trigger_snapshot
+      - updated_at
+    PriceIncidentList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        listing:
+          type: string
+          format: uuid
+          readOnly: true
+        product_sku:
+          type: string
+          readOnly: true
+        product_title:
+          type: string
+          readOnly: true
+        competitor_name:
+          type: string
+          readOnly: true
+        incident_type:
+          allOf:
+          - $ref: '#/components/schemas/IncidentTypeEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IncidentStatusEnum'
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        assigned_to:
+          type: integer
+          readOnly: true
+          nullable: true
+        assigned_to_username:
+          type: string
+          readOnly: true
+          default: ''
+        title:
+          type: string
+          readOnly: true
+        price_delta_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        competitor_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        our_price_at_trigger:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        has_ai_recommendation:
+          type: boolean
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assigned_to
+      - assigned_to_username
+      - competitor_name
+      - competitor_price
+      - created_at
+      - has_ai_recommendation
+      - id
+      - incident_type
+      - listing
+      - our_price_at_trigger
+      - price_delta_pct
+      - product_sku
+      - product_title
+      - resolved_at
+      - severity
+      - status
+      - title
+      - updated_at
+    PriceSnapshot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        listing:
+          type: string
+          format: uuid
+          readOnly: true
+        scrape_run:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        in_stock:
+          type: boolean
+          readOnly: true
+        rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        raw_reviews_sample:
+          readOnly: true
+        screenshot_path:
+          type: string
+          readOnly: true
+        screenshot_url:
+          type: string
+          nullable: true
+          readOnly: true
+        scraped_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - in_stock
+      - listing
+      - price
+      - rating
+      - raw_reviews_sample
+      - reviews_count
+      - scrape_run
+      - scraped_at
+      - screenshot_path
+      - screenshot_url
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          maxLength: 64
+        title:
+          type: string
+          maxLength: 220
+        category:
+          type: string
+          maxLength: 80
+        our_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cost_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          maxLength: 8
+        min_margin_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        margin_pct:
+          type: number
+          format: double
+          readOnly: true
+        listings:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompetitorListingSummary'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - cost_price
+      - created_at
+      - id
+      - listings
+      - margin_pct
+      - our_price
+      - sku
+      - title
+      - updated_at
+    ProductRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 64
+        title:
+          type: string
+          minLength: 1
+          maxLength: 220
+        category:
+          type: string
+          minLength: 1
+          maxLength: 80
+        our_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cost_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 8
+        min_margin_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+      required:
+      - category
+      - cost_price
+      - our_price
+      - sku
+      - title
+    ProviderEnum:
+      enum:
+      - GITHUB_ISSUE
+      - GITHUB_YAML
+      - GOOGLE_SHEETS
+      - NOTION
+      - WEBHOOK
+      - TELEGRAM
+      type: string
+      description: |-
+        * `GITHUB_ISSUE` - GitHub ScraperOps Issue
+        * `GITHUB_YAML` - GitHub GitOps YAML
+        * `GOOGLE_SHEETS` - Google Sheets Export
+        * `NOTION` - Notion Digest
+        * `WEBHOOK` - Signed Webhook
+        * `TELEGRAM` - Telegram Alert
+    RecommendedActionEnum:
+      enum:
+      - MATCH_PRICE
+      - HOLD_PRICE
+      - HIGHLIGHT_VALUE
+      - FIX_SELECTOR
+      type: string
+      description: |-
+        * `MATCH_PRICE` - Match Competitor Price
+        * `HOLD_PRICE` - Hold Current Price
+        * `HIGHLIGHT_VALUE` - Highlight Value / Service
+        * `FIX_SELECTOR` - Fix Scraper CSS Selector
+    RoleEnum:
+      enum:
+      - ADMIN
+      - OPERATOR
+      type: string
+      description: |-
+        * `ADMIN` - Admin
+        * `OPERATOR` - Operator
+    ScrapeRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        profile:
+          type: string
+          format: uuid
+          readOnly: true
+        profile_slug:
+          type: string
+          readOnly: true
+        engine:
+          type: string
+          readOnly: true
+        listing:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        listing_url:
+          type: string
+          readOnly: true
+          default: ''
+        triggered_by:
+          allOf:
+          - $ref: '#/components/schemas/TriggeredByEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ScrapeRunStatusEnum'
+          readOnly: true
+        items_scraped:
+          type: integer
+          readOnly: true
+        duration_ms:
+          type: integer
+          readOnly: true
+          nullable: true
+        error_type:
+          type: string
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        screenshot_url:
+          type: string
+          nullable: true
+          readOnly: true
+        dom_snippet_url:
+          type: string
+          nullable: true
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - dom_snippet_url
+      - duration_ms
+      - engine
+      - error_message
+      - error_type
+      - finished_at
+      - id
+      - items_scraped
+      - listing
+      - listing_url
+      - profile
+      - profile_slug
+      - screenshot_url
+      - started_at
+      - status
+      - triggered_by
+    ScrapeRunStatusEnum:
+      enum:
+      - QUEUED
+      - RUNNING
+      - SUCCESS
+      - SELECTOR_BROKEN
+      - FAILED
+      type: string
+      description: |-
+        * `QUEUED` - Queued
+        * `RUNNING` - Running
+        * `SUCCESS` - Success
+        * `SELECTOR_BROKEN` - Selector Broken
+        * `FAILED` - Failed
+    ScraperProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        competitor:
+          type: string
+          format: uuid
+        competitor_name:
+          type: string
+          readOnly: true
+        engine:
+          $ref: '#/components/schemas/EngineEnum'
+        yaml_path:
+          type: string
+          maxLength: 300
+        config_yaml:
+          type: string
+        config_hash:
+          type: string
+          readOnly: true
+        schedule_cron:
+          type: string
+          maxLength: 64
+        is_enabled:
+          type: boolean
+        last_synced_to_git_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - competitor
+      - competitor_name
+      - config_hash
+      - config_yaml
+      - engine
+      - id
+      - last_synced_to_git_at
+      - slug
+      - updated_at
+    ScraperProfileRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        competitor:
+          type: string
+          format: uuid
+        engine:
+          $ref: '#/components/schemas/EngineEnum'
+        yaml_path:
+          type: string
+          maxLength: 300
+        config_yaml:
+          type: string
+          minLength: 1
+        schedule_cron:
+          type: string
+          minLength: 1
+          maxLength: 64
+        is_enabled:
+          type: boolean
+      required:
+      - competitor
+      - config_yaml
+      - engine
+      - slug
+    SeverityEnum:
+      enum:
+      - LOW
+      - MEDIUM
+      - HIGH
+      - CRITICAL
+      type: string
+      description: |-
+        * `LOW` - Low
+        * `MEDIUM` - Medium
+        * `HIGH` - High
+        * `CRITICAL` - Critical
+    TelegramLinkToken:
+      type: object
+      description: Response payload containing generated one-time Telegram link code.
+      properties:
+        code:
+          type: string
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        bot_command:
+          type: string
+          readOnly: true
+      required:
+      - bot_command
+      - code
+      - expires_at
+    TokenPairWithUser:
+      type: object
+      description: Explicit OpenAPI response schema for JWT login.
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserProfile'
+      required:
+      - access
+      - refresh
+      - user
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    TriggeredByEnum:
+      enum:
+      - USER
+      - SCHEDULE
+      - BOT
+      type: string
+      description: |-
+        * `USER` - User
+        * `SCHEDULE` - Schedule
+        * `BOT` - Telegram Bot
+    UserProfile:
+      type: object
+      description: Read-only user profile exposed to authenticated frontend clients.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Email address
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        telegram_username:
+          type: string
+          readOnly: true
+        telegram_linked:
+          type: boolean
+          readOnly: true
+      required:
+      - email
+      - first_name
+      - id
+      - last_name
+      - role
+      - telegram_linked
+      - telegram_username
+      - username
+    WebhookEndpoint:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        target_url:
+          type: string
+          format: uri
+          maxLength: 500
+        secret_preview:
+          type: string
+          readOnly: true
+        subscribed_events: {}
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - secret_preview
+      - target_url
+      - updated_at
+    WebhookEndpointRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        target_url:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 500
+        secret_key:
+          type: string
+          writeOnly: true
+          minLength: 1
+        subscribed_events: {}
+        is_active:
+          type: boolean
+      required:
+      - name
+      - target_url
+    YamlValidationInputRequest:
+      type: object
+      properties:
+        config_yaml:
+          type: string
+          minLength: 1
+      required:
+      - config_yaml
+    YamlValidationResult:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        config_hash:
+          type: string
+        engine:
+          type: string
+      required:
+      - config_hash
+      - engine
+      - valid
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
