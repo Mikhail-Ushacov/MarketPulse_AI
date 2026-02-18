@@ -5,10 +5,17 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.sandbox.models import SandboxProduct
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache() -> None:
+    """Throttle counters and rate-limit windows must not leak between tests."""
+    cache.clear()
 
 
 @pytest.fixture

@@ -8,13 +8,10 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.common.exceptions import DomainError
 from apps.common.permissions import IsAdminRole, IsOperatorOrAdmin
-from apps.integrations.exceptions import (
-    IntegrationDeliveryError,
-    IntegrationNotConfiguredError,
-)
+from apps.common.throttling import ActionThrottleMixin
 from apps.integrations.services.github_service import push_scraper_yaml_to_github
-from apps.scrapers.exceptions import InvalidScraperConfigError
 from apps.scrapers.models import ScraperProfile, ScrapeRun
 from apps.scrapers.serializers import (
     DiscoveryEnqueueResponseSerializer,
@@ -27,11 +24,12 @@ from apps.scrapers.services import parse_and_validate_yaml
 from apps.scrapers.tasks import run_discovery_scrape_task
 
 
-class ScraperProfileViewSet(viewsets.ModelViewSet[ScraperProfile]):
+class ScraperProfileViewSet(ActionThrottleMixin, viewsets.ModelViewSet[ScraperProfile]):
     """Manage YAML scraper configurations and launch bulk Scrapy discovery."""
 
     queryset = ScraperProfile.objects.select_related("competitor")
     serializer_class = ScraperProfileSerializer
+    throttle_scope_by_action = {"run_discovery": "scrape_trigger"}  # noqa: RUF012
     filterset_fields = ("engine", "is_enabled", "competitor")
     search_fields = ("slug", "competitor__name")
 
@@ -48,10 +46,7 @@ class ScraperProfileViewSet(viewsets.ModelViewSet[ScraperProfile]):
     def validate_yaml(self, request: Request) -> Response:
         serializer = YamlValidationInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        try:
-            parsed, digest = parse_and_validate_yaml(serializer.validated_data["config_yaml"])
-        except InvalidScraperConfigError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        parsed, digest = parse_and_validate_yaml(serializer.validated_data["config_yaml"])
         return Response({"valid": True, "config_hash": digest, "engine": parsed.engine})
 
     @extend_schema(request=None, responses={202: DiscoveryEnqueueResponseSerializer})
@@ -59,10 +54,7 @@ class ScraperProfileViewSet(viewsets.ModelViewSet[ScraperProfile]):
     def run_discovery(self, request: Request, pk: str | None = None) -> Response:
         profile = self.get_object()
         if profile.engine != ScraperProfile.Engine.SCRAPY:
-            return Response(
-                {"detail": "Discovery runs require a SCRAPY profile."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            raise DomainError("Discovery runs require a SCRAPY profile.")
         run = ScrapeRun.objects.create(
             profile=profile,
             triggered_by=ScrapeRun.TriggeredBy.USER,
@@ -78,24 +70,7 @@ class ScraperProfileViewSet(viewsets.ModelViewSet[ScraperProfile]):
     @action(detail=True, methods=["post"], url_path="push-gitops")
     def push_gitops(self, request: Request, pk: str | None = None) -> Response:
         profile = self.get_object()
-        try:
-            result = push_scraper_yaml_to_github(profile)
-        except IntegrationNotConfiguredError as exc:
-            return Response(
-                {
-                    "code": "INTEGRATION_NOT_CONFIGURED",
-                    "provider": exc.provider,
-                    "missing_env_vars": exc.missing_env_vars,
-                    "detail": str(exc),
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except IntegrationDeliveryError as exc:
-            return Response(
-                {"code": "INTEGRATION_DELIVERY_ERROR", "detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-        return Response(result)
+        return Response(push_scraper_yaml_to_github(profile))
 
 
 class ScrapeRunViewSet(viewsets.ReadOnlyModelViewSet[ScrapeRun]):

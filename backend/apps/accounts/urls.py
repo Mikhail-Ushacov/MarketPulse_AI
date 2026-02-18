@@ -7,11 +7,15 @@ from apps.accounts.views import (
     CustomTokenObtainPairView,
     LogoutView,
     MeView,
+    ServiceApiKeyViewSet,
     TelegramLinkCreateView,
     UserDirectoryView,
 )
 
 URL_PREFIX = "api/v1/auth/"
+API_NAMESPACE = "auth"
+
+VIEWSETS = (("api-keys", ServiceApiKeyViewSet, "api-key"),)
 
 urlpatterns = [
     path("token/", CustomTokenObtainPairView.as_view(), name="token-obtain-pair"),

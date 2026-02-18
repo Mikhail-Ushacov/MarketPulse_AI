@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import AuthUser, TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import Token
 
-from apps.accounts.models import TelegramLinkToken, User
+from apps.accounts.models import ApiScope, ServiceApiKey, TelegramLinkToken, User
 
 
 class UserProfileSerializer(serializers.ModelSerializer[User]):
@@ -80,3 +82,49 @@ class TelegramLinkTokenSerializer(serializers.ModelSerializer[TelegramLinkToken]
 
     def get_bot_command(self, obj: TelegramLinkToken) -> str:
         return f"/link {obj.code}"
+
+class ServiceApiKeySerializer(serializers.ModelSerializer[ServiceApiKey]):
+    """Key metadata. The plaintext token is only ever returned by the create response."""
+
+    created_by_username = serializers.CharField(
+        source="created_by.username", read_only=True, default=None
+    )
+    is_usable = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = ServiceApiKey
+        fields: tuple[str, ...] = (
+            "id",
+            "name",
+            "prefix",
+            "scopes",
+            "rate_limit_rpm",
+            "expires_at",
+            "last_used_at",
+            "revoked_at",
+            "is_usable",
+            "created_by_username",
+            "created_at",
+        )
+        read_only_fields = ("id", "prefix", "last_used_at", "revoked_at", "created_at")
+
+    def validate_scopes(self, value: list[str]) -> list[str]:
+        allowed = {choice.value for choice in ApiScope}
+        unknown = sorted(set(value) - allowed)
+        if unknown:
+            raise serializers.ValidationError(f"Unknown scopes: {', '.join(unknown)}.")
+        if not value:
+            raise serializers.ValidationError("Select at least one scope.")
+        return sorted(set(value))
+
+    def validate_expires_at(self, value: datetime | None) -> datetime | None:
+        if value is not None and value <= timezone.now():
+            raise serializers.ValidationError("Expiry must be in the future.")
+        return value
+
+
+class ServiceApiKeyCreatedSerializer(ServiceApiKeySerializer):
+    token = serializers.CharField(read_only=True)
+
+    class Meta(ServiceApiKeySerializer.Meta):
+        fields = (*ServiceApiKeySerializer.Meta.fields, "token")

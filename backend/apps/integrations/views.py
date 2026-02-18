@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsAdminRole
-from apps.integrations.exceptions import (
-    IntegrationDeliveryError,
-    IntegrationNotConfiguredError,
-)
 from apps.integrations.models import IntegrationDeliveryLog, WebhookEndpoint
 from apps.integrations.serializers import (
     GoogleSheetsExportResultSerializer,
@@ -64,24 +60,7 @@ class GoogleSheetsExportView(APIView):
 
     @extend_schema(request=None, responses={200: GoogleSheetsExportResultSerializer})
     def post(self, request: Request) -> Response:
-        try:
-            result = export_price_matrix_to_sheets()
-        except IntegrationNotConfiguredError as exc:
-            return Response(
-                {
-                    "code": "INTEGRATION_NOT_CONFIGURED",
-                    "provider": exc.provider,
-                    "missing_env_vars": exc.missing_env_vars,
-                    "detail": str(exc),
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except IntegrationDeliveryError as exc:
-            return Response(
-                {"code": "INTEGRATION_DELIVERY_ERROR", "detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-        return Response(result)
+        return Response(export_price_matrix_to_sheets())
 
 
 class NotionDigestExportView(APIView):
@@ -91,21 +70,4 @@ class NotionDigestExportView(APIView):
 
     @extend_schema(request=None, responses={200: NotionDigestResultSerializer})
     def post(self, request: Request) -> Response:
-        try:
-            result = publish_market_digest_to_notion()
-        except IntegrationNotConfiguredError as exc:
-            return Response(
-                {
-                    "code": "INTEGRATION_NOT_CONFIGURED",
-                    "provider": exc.provider,
-                    "missing_env_vars": exc.missing_env_vars,
-                    "detail": str(exc),
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except IntegrationDeliveryError as exc:
-            return Response(
-                {"code": "INTEGRATION_DELIVERY_ERROR", "detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-        return Response(result)
+        return Response(publish_market_digest_to_notion())

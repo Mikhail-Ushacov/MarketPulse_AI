@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.catalog.models import CompetitorListing, PriceSnapshot
+from apps.common.exceptions import DomainError
 from apps.crm.models import IncidentNote, PriceIncident
 from apps.integrations.tasks import dispatch_incident_notifications_task
 from apps.scrapers.models import ScrapeRun
@@ -37,8 +38,12 @@ ALLOWED_TRANSITIONS: dict[str, set[str]] = {
 }
 
 
-class InvalidIncidentTransitionError(ValueError):
+class InvalidIncidentTransitionError(DomainError, ValueError):
     """Raised when an operator attempts an invalid CRM status transition."""
+
+    status_code = 409
+    code = "INVALID_TRANSITION"
+    title = "Status transition not allowed"
 
 
 @transaction.atomic

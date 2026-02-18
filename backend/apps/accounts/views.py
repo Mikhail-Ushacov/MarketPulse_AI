@@ -4,31 +4,39 @@ from __future__ import annotations
 
 from typing import cast
 
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import generics, status
+from rest_framework import generics, mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.serializers import BaseSerializer
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from apps.accounts.models import TelegramLinkToken, User
+from apps.accounts.models import ServiceApiKey, TelegramLinkToken, User
 from apps.accounts.serializers import (
     CustomTokenObtainPairSerializer,
     LogoutSerializer,
+    ServiceApiKeyCreatedSerializer,
+    ServiceApiKeySerializer,
     TelegramLinkTokenSerializer,
     TokenPairWithUserSerializer,
     UserProfileSerializer,
 )
-from apps.common.permissions import IsOperatorOrAdmin
+from apps.common.audit import record_audit
+from apps.common.permissions import IsAdminRole, IsOperatorOrAdmin
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     """Authenticate credentials and return access/refresh JWT + user metadata."""
 
     serializer_class = CustomTokenObtainPairSerializer
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "auth"
 
     @extend_schema(responses=TokenPairWithUserSerializer)
     def post(self, request: Request, *args: object, **kwargs: object) -> Response:
@@ -88,3 +96,49 @@ class TelegramLinkCreateView(APIView):
             TelegramLinkTokenSerializer(token_obj).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class ServiceApiKeyViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet[ServiceApiKey],
+):
+    """Admin management of `X-API-Key` credentials. DELETE revokes instead of removing."""
+
+    queryset = ServiceApiKey.objects.select_related("created_by")
+    permission_classes = (IsAdminRole,)
+    filterset_fields = ("revoked_at",)
+
+    def get_serializer_class(self) -> type[BaseSerializer[ServiceApiKey]]:
+        if self.action == "create":
+            return ServiceApiKeyCreatedSerializer
+        return ServiceApiKeySerializer
+
+    @extend_schema(responses={201: ServiceApiKeyCreatedSerializer})
+    def create(self, request: Request, *args: object, **kwargs: object) -> Response:
+        serializer = ServiceApiKeySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        key, token = ServiceApiKey.issue(
+            name=data["name"],
+            scopes=data["scopes"],
+            created_by=cast(User, request.user),
+            expires_at=data.get("expires_at"),
+            rate_limit_rpm=data.get("rate_limit_rpm", 120),
+        )
+        record_audit(
+            "apikey.created",
+            request=request,
+            target=key,
+            metadata={"name": key.name, "scopes": key.scopes},
+        )
+        payload = ServiceApiKeyCreatedSerializer(key).data
+        payload["token"] = token
+        return Response(payload, status=status.HTTP_201_CREATED)
+
+    def perform_destroy(self, instance: ServiceApiKey) -> None:
+        if instance.revoked_at is None:
+            instance.revoked_at = timezone.now()
+            instance.save(update_fields=["revoked_at", "updated_at"])
+            record_audit("apikey.revoked", request=self.request, target=instance)

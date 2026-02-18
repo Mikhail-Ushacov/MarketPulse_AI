@@ -67,6 +67,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.common.middleware.RequestIdMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -116,6 +117,16 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# WHY: throttle counters and rate-limiter windows must be visible to both the web process
+# and the Huey worker, so the default cache is database-backed (`createcachetable`).
+# ЧОМУ: лічильники тротлінгу мають бачити і веб-процес, і воркер Huey - тому кеш у БД.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+    }
+}
+
 CORS_ALLOWED_ORIGINS = _env_list(
     "CORS_ALLOWED_ORIGINS",
     "http://127.0.0.1:5173,http://localhost:5173",
@@ -124,7 +135,17 @@ CORS_ALLOWED_ORIGINS = _env_list(
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.accounts.authentication.ApiKeyAuthentication",
     ),
+    "EXCEPTION_HANDLER": "apps.common.exceptions.problem_exception_handler",
+    "DEFAULT_THROTTLE_CLASSES": ("apps.common.throttling.ApiKeyRateThrottle",),
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "10/min",
+        "ai": "12/min",
+        "scrape_trigger": "30/min",
+        "playground": "40/min",
+        "apikey": "120/min",
+    },
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
@@ -194,15 +215,19 @@ TELEGRAM_DEFAULT_CHAT_ID = os.environ.get("TELEGRAM_DEFAULT_CHAT_ID", "")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "apps.common.request_context.RequestIdLogFilter"},
+    },
     "formatters": {
         "structured": {
-            "format": "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+            "format": "%(asctime)s | %(levelname)-8s | %(request_id)s | %(name)s | %(message)s",
         },
     },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
             "formatter": "structured",
+            "filters": ["request_id"],
         },
     },
     "root": {

@@ -49,6 +49,8 @@ def _bootstrap_database() -> None:
     manage_py = str(BACKEND_DIR / "manage.py")
     print("[INIT] Applying Django migrations...")
     subprocess.run([sys.executable, manage_py, "migrate", "--noinput"], check=True)
+    # Throttle counters and the scraper rate limiter live in the database cache.
+    subprocess.run([sys.executable, manage_py, "createcachetable"], check=True)
     print("[INIT] Seeding demo catalog, accounts, and baseline history...")
     subprocess.run([sys.executable, manage_py, "seed_demo"], check=True)
 

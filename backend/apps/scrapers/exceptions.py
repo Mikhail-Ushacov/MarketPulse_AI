@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+from apps.common.exceptions import DomainError
+
 
 class ScraperError(Exception):
     """Base exception for all scraper execution failures."""
 
 
-class InvalidScraperConfigError(ScraperError):
+class InvalidScraperConfigError(ScraperError, DomainError):
     """Raised when a YAML scraper definition fails schema validation."""
+
+    status_code = 400
+    code = "INVALID_SCRAPER_CONFIG"
+    title = "Invalid scraper configuration"
 
 
 class ScraperFetchError(ScraperError):

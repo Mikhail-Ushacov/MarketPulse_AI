@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import secrets
-from datetime import timedelta
+from collections.abc import Iterable
+from datetime import datetime, timedelta
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -71,3 +73,80 @@ class TelegramLinkToken(UUIDTimestampedModel):
 
     def __str__(self) -> str:
         return f"LinkToken({self.user.username}, code={self.code})"
+
+class ApiScope(models.TextChoices):
+    """Capabilities a service API key can be granted (least privilege)."""
+
+    CATALOG_READ = "catalog:read", "Read catalog and prices"
+    CATALOG_WRITE = "catalog:write", "Modify catalog"
+    SCRAPES_WRITE = "scrapes:write", "Trigger scrapes"
+    INCIDENTS_READ = "incidents:read", "Read CRM incidents"
+    EXPORTS_READ = "exports:read", "Download exports"
+
+
+API_KEY_PREFIX = "mpk"
+
+
+def hash_api_key_secret(secret: str) -> str:
+    return hashlib.sha256(secret.encode("utf-8")).hexdigest()
+
+
+class ServiceApiKey(UUIDTimestampedModel):
+    """Machine credential sent as `X-API-Key: mpk_<prefix>_<secret>`.
+
+    Only a SHA-256 digest of the secret is stored; the plaintext is shown once at creation.
+    """
+
+    name = models.CharField(max_length=120)
+    prefix = models.CharField(max_length=12, unique=True, editable=False)
+    secret_hash = models.CharField(max_length=64, editable=False)
+    scopes = models.JSONField(default=list)
+    rate_limit_rpm = models.PositiveIntegerField(default=120)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="api_keys",
+    )
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"{self.name} ({API_KEY_PREFIX}_{self.prefix}_…)"
+
+    @classmethod
+    def issue(
+        cls,
+        *,
+        name: str,
+        scopes: list[str],
+        created_by: User | None,
+        expires_at: datetime | None = None,
+        rate_limit_rpm: int = 120,
+    ) -> tuple[ServiceApiKey, str]:
+        """Create a key and return it together with the one-time plaintext token."""
+        prefix = secrets.token_hex(4)
+        secret = secrets.token_hex(24)
+        key = cls.objects.create(
+            name=name,
+            prefix=prefix,
+            secret_hash=hash_api_key_secret(secret),
+            scopes=scopes,
+            created_by=created_by,
+            expires_at=expires_at,
+            rate_limit_rpm=rate_limit_rpm,
+        )
+        return key, f"{API_KEY_PREFIX}_{prefix}_{secret}"
+
+    @property
+    def is_usable(self) -> bool:
+        if self.revoked_at is not None:
+            return False
+        return self.expires_at is None or self.expires_at > timezone.now()
+
+    def has_scopes(self, required: Iterable[str]) -> bool:
+        return set(required).issubset(self.scopes)

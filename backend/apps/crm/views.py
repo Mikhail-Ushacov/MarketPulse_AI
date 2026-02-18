@@ -13,10 +13,10 @@ from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
 from apps.accounts.models import User
-from apps.ai_advisor.exceptions import AINotConfiguredError, AIProviderError
 from apps.ai_advisor.serializers import AIRecommendationSerializer
 from apps.ai_advisor.services import analyze_incident_with_gemini
-from apps.common.permissions import IsOperatorOrAdmin
+from apps.common.permissions import ApiKeyScopesMixin, HasScope, IsOperatorOrAdmin
+from apps.common.throttling import ActionThrottleMixin
 from apps.crm.models import IncidentNote, PriceIncident
 from apps.crm.serializers import (
     IncidentNoteCreateSerializer,
@@ -27,14 +27,12 @@ from apps.crm.serializers import (
     PriceIncidentDetailSerializer,
     PriceIncidentListSerializer,
 )
-from apps.crm.services import (
-    OPEN_STATUSES,
-    InvalidIncidentTransitionError,
-    transition_incident,
-)
+from apps.crm.services import OPEN_STATUSES, transition_incident
 
 
 class PriceIncidentViewSet(
+    ActionThrottleMixin,
+    ApiKeyScopesMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
@@ -42,7 +40,9 @@ class PriceIncidentViewSet(
 ):
     """Triage competitor pricing/stock/selector incidents and invoke Gemini AI."""
 
-    permission_classes = (IsOperatorOrAdmin,)
+    permission_classes = (IsOperatorOrAdmin | HasScope,)
+    scopes_read = ("incidents:read",)
+    throttle_scope_by_action = {"ai_analyze": "ai"}  # noqa: RUF012
     filterset_fields = ("status", "severity", "incident_type", "assigned_to", "listing")
     search_fields = ("title", "summary", "listing__product__sku", "listing__product__title")
     ordering_fields = ("created_at", "severity", "price_delta_pct")
@@ -88,15 +88,12 @@ class PriceIncidentViewSet(
         serializer = IncidentTransitionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         actor = cast(User, request.user)
-        try:
-            updated = transition_incident(
-                incident,
-                new_status=serializer.validated_data["status"],
-                actor=actor,
-                comment=serializer.validated_data.get("comment", ""),
-            )
-        except InvalidIncidentTransitionError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        updated = transition_incident(
+            incident,
+            new_status=serializer.validated_data["status"],
+            actor=actor,
+            comment=serializer.validated_data.get("comment", ""),
+        )
         return Response(PriceIncidentDetailSerializer(updated).data)
 
     @extend_schema(
@@ -122,18 +119,7 @@ class PriceIncidentViewSet(
     def ai_analyze(self, request: Request, pk: str | None = None) -> Response:
         incident = self.get_object()
         actor = cast(User, request.user)
-        try:
-            recommendation = analyze_incident_with_gemini(incident, actor=actor)
-        except AINotConfiguredError as exc:
-            return Response(
-                {"code": "GEMINI_NOT_CONFIGURED", "detail": str(exc)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except AIProviderError as exc:
-            return Response(
-                {"code": "GEMINI_API_ERROR", "detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+        recommendation = analyze_incident_with_gemini(incident, actor=actor)
         return Response(AIRecommendationSerializer(recommendation).data)
 
     @extend_schema(responses=IncidentStatsSerializer)

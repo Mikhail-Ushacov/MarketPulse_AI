@@ -24,3 +24,29 @@ class UUIDTimestampedModel(TimestampedModel):
 
     class Meta:
         abstract = True
+
+class AuditEvent(UUIDTimestampedModel):
+    """Append-only record of a sensitive action (who did what, to which object, from where)."""
+
+    actor_user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_events",
+    )
+    # Denormalised so the trail survives deletion of the user or API key.
+    actor_label = models.CharField(max_length=120)
+    action = models.CharField(max_length=80, db_index=True)
+    target_type = models.CharField(max_length=60, blank=True)
+    target_id = models.CharField(max_length=64, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    request_id = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        indexes = (models.Index(fields=("target_type", "target_id"), name="idx_audit_target"),)
+
+    def __str__(self) -> str:
+        return f"{self.actor_label}: {self.action}"

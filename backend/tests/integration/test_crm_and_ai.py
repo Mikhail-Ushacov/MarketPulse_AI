@@ -83,7 +83,8 @@ def test_crm_state_machine_and_notes_api(
         {"status": PriceIncident.Status.NEW},
         format="json",
     )
-    assert bad_res.status_code == status.HTTP_400_BAD_REQUEST
+    assert bad_res.status_code == status.HTTP_409_CONFLICT
+    assert bad_res.data["code"] == "INVALID_TRANSITION"
 
     note_res = api_client.post(
         reverse("incident-add-note", kwargs={"pk": str(inc.id)}),
