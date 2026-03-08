@@ -16,7 +16,7 @@
     <h1 class="product-title">{{ product.title }}</h1>
     <p class="product-sku">SKU: {{ product.sku }}</p>
     <div class="price-box">
-      {% if product.broken_selector_mode %}
+      {% if broken %}
         <!-- Intentional layout drift simulation to trigger SelectorNotFoundError -->
         <span class="price-v2-obfuscated">{{ product.price }} {{ product.currency }}</span>
       {% else %}

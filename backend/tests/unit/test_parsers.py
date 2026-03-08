@@ -49,3 +49,17 @@ def test_extract_offer_raises_selector_not_found_with_dom() -> None:
 
     assert exc_info.value.selector_name == "price"
     assert "price-v2-obfuscated" in exc_info.value.dom_snippet
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("1\u00a0299,00\u00a0₴", Decimal("1299.00")),
+        ("23\u202f890,00 ₴", Decimal("23890.00")),
+        ("4 290,50 UAH", Decimal("4290.50")),
+        ("$1,299.00", Decimal("1299.00")),
+        ("Ціна: 7390 грн", Decimal("7390.00")),
+        ("безкоштовно", None),
+    ],
+)
+def test_parse_decimal_price_handles_storefront_formats(raw: str, expected: Decimal | None) -> None:
+    assert parse_decimal_price(raw) == expected

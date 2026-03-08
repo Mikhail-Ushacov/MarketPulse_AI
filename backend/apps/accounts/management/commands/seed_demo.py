@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import random
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
@@ -14,7 +16,8 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.catalog.models import CompetitorListing, PriceSnapshot, Product
 from apps.crm.models import IncidentNote, PriceIncident
-from apps.sandbox.models import SandboxProduct
+from apps.integrations.models import WebhookEndpoint
+from apps.sandbox.models import SandboxProduct, Shop
 from apps.scrapers.models import ScraperProfile
 from apps.scrapers.services import sync_yaml_configs_from_disk
 
@@ -138,6 +141,131 @@ SEED_SANDBOX_PRODUCTS: list[dict[str, Any]] = [
 ]
 
 
+# TechBazaar sells the same goods under its own product codes and Ukrainian titles, so
+# listings can only be linked to our SKUs by title (see the fuzzy matcher), not by code.
+TECHBAZAAR_PRODUCTS: list[dict[str, Any]] = [
+    {
+        "internal_sku": "KB-K2PRO-01",
+        "sku": "TB-100231",
+        "slug": "tb-keychron-k2-pro-hot-swap",
+        "brand": "Keychron",
+        "title": "Клавіатура бездротова Keychron K2 Pro (K2P-H1) Hot-Swap",
+        "category": "Peripherals",
+        "price": Decimal("4399.00"),
+        "old_price": None,
+        "rating": Decimal("4.70"),
+        "reviews": [
+            {"author": "Богдан", "rating": 5, "text": "Збірка якісна, перемикачі Gateron приємні."},
+        ],
+    },
+    {
+        "internal_sku": "MS-MX3S-02",
+        "sku": "TB-100347",
+        "slug": "tb-logitech-mx-master-3s-graphite",
+        "brand": "Logitech",
+        "title": "Миша Logitech MX Master 3S Graphite",
+        "category": "Peripherals",
+        "price": Decimal("3950.00"),
+        "old_price": Decimal("4190.00"),
+        "rating": Decimal("4.90"),
+        "reviews": [
+            {"author": "Софія", "rating": 5, "text": "Тихі кліки, зручна для довгої роботи."},
+            {"author": "Роман", "rating": 4, "text": "Звик не одразу, але тепер без неї ніяк."},
+        ],
+    },
+    {
+        "internal_sku": "MN-U2723-03",
+        "sku": "TB-205118",
+        "slug": "tb-dell-ultrasharp-u2723qe",
+        "brand": "Dell",
+        "title": 'Монітор Dell UltraSharp 27" U2723QE 4K IPS Black',
+        "category": "Monitors",
+        "price": Decimal("23890.00"),
+        "old_price": None,
+        "rating": Decimal("4.80"),
+        "reviews": [],
+    },
+    {
+        "internal_sku": "AU-XM5-04",
+        "sku": "TB-310442",
+        "slug": "tb-sony-wh-1000xm5-black",
+        "brand": "Sony",
+        "title": "Навушники Sony WH-1000XM5 Black",
+        "category": "Audio",
+        "price": Decimal("14290.00"),
+        "old_price": None,
+        "rating": Decimal("4.60"),
+        "reviews": [
+            {"author": "Ірина", "rating": 3, "text": "Шумозаглушення чудове, але тисне на вуха."},
+            {"author": "Олексій", "rating": 2, "text": "Через місяць скрипить шарнір."},
+        ],
+    },
+    {
+        "internal_sku": "ST-990P-05",
+        "sku": "TB-412907",
+        "slug": "tb-samsung-990-pro-2tb",
+        "brand": "Samsung",
+        "title": "SSD Samsung 990 PRO 2TB M.2 NVMe PCIe 4.0",
+        "category": "Storage",
+        "price": Decimal("7390.00"),
+        "old_price": Decimal("7790.00"),
+        "rating": Decimal("4.95"),
+        "reviews": [],
+    },
+    {
+        "internal_sku": "PW-A737-06",
+        "sku": "TB-520016",
+        "slug": "tb-anker-737-powerbank-24000",
+        "brand": "Anker",
+        "title": "Павербанк Anker 737 24000 mAh 140 Вт (A1257)",
+        "category": "Power",
+        "price": Decimal("5090.00"),
+        "old_price": None,
+        "rating": Decimal("4.80"),
+        "reviews": [
+            {"author": "Тетяна", "rating": 5, "text": "Заряджає ноутбук і телефон одночасно."},
+        ],
+    },
+    # Not in our catalog: gives the discovery crawler something it cannot match by SKU.
+    {
+        "internal_sku": None,
+        "sku": "TB-610553",
+        "slug": "tb-logitech-mx-keys-s-graphite",
+        "brand": "Logitech",
+        "title": "Клавіатура Logitech MX Keys S Graphite",
+        "category": "Peripherals",
+        "price": Decimal("5190.00"),
+        "old_price": None,
+        "rating": Decimal("4.80"),
+        "reviews": [],
+    },
+    {
+        "internal_sku": None,
+        "sku": "TB-720871",
+        "slug": "tb-logitech-brio-4k",
+        "brand": "Logitech",
+        "title": "Веб-камера Logitech Brio 4K Ultra HD",
+        "category": "Peripherals",
+        "price": Decimal("6890.00"),
+        "old_price": None,
+        "rating": Decimal("4.40"),
+        "reviews": [],
+    },
+]
+
+
+def price_history(key: str, current: Decimal, days: int = 30) -> list[Decimal]:
+    """Deterministic daily prices ending at `current`: a gentle random walk in 10-UAH steps."""
+    rng = random.Random(key)
+    walk = [current]
+    for _ in range(days):
+        drift = Decimal(str(rng.gauss(0, 0.007)))
+        walk.append(walk[-1] * (Decimal("1") + drift))
+    # Oldest first, snapped to retail-looking prices; today's value is kept exact.
+    snapped = [(price / 10).quantize(Decimal("1")) * 10 for price in reversed(walk[1:])]
+    return [*snapped, current]
+
+
 class Command(BaseCommand):
     """Populate initial RBAC accounts, DemoShop sandbox, YAML profiles, and price history."""
 
@@ -173,15 +301,14 @@ class Command(BaseCommand):
         profiles = {p.slug: p for p in sync_yaml_configs_from_disk()}
         ssr_profile = profiles["demoshop-ssr"]
         spa_profile = profiles["demoshop-spa"]
+        tb_profile = profiles["techbazaar-jsonld"]
         base_url = str(getattr(settings, "SANDBOX_BASE_URL", "http://127.0.0.1:8000"))
 
         now = timezone.now()
         created_snapshots = 0
 
         for item in SEED_SANDBOX_PRODUCTS:
-            sandbox_fields = {
-                k: v for k, v in item.items() if k not in {"our_price", "cost_price"}
-            }
+            sandbox_fields = {k: v for k, v in item.items() if k not in {"our_price", "cost_price"}}
             sandbox_obj, _ = SandboxProduct.objects.update_or_create(
                 slug=item["slug"],
                 defaults=sandbox_fields,
@@ -217,23 +344,55 @@ class Command(BaseCommand):
             )
 
             if not listing.snapshots.exists():
-                base_price = item["old_price"] or item["price"]
-                for days_ago in range(13, -1, -1):
-                    step_price = (
-                        sandbox_obj.price
-                        if days_ago == 0
-                        else base_price - Decimal(str((13 - days_ago) * 15))
-                    )
-                    PriceSnapshot.objects.create(
-                        listing=listing,
-                        price=max(step_price, sandbox_obj.price),
-                        in_stock=sandbox_obj.in_stock if days_ago == 0 else True,
-                        rating=sandbox_obj.rating,
-                        reviews_count=len(sandbox_obj.reviews_json),
-                        raw_reviews_sample=sandbox_obj.reviews_json,
-                        scraped_at=now - timedelta(days=days_ago),
-                    )
-                    created_snapshots += 1
+                series = price_history(f"demoshop:{sandbox_obj.sku}", sandbox_obj.price)
+                created_snapshots += self._create_history(listing, sandbox_obj, series, now)
+
+        for entry in TECHBAZAAR_PRODUCTS:
+            tb_fields = {
+                "shop": Shop.TECHBAZAAR,
+                "sku": entry["sku"],
+                "brand": entry["brand"],
+                "title": entry["title"],
+                "category": entry["category"],
+                "price": entry["price"],
+                "old_price": entry["old_price"],
+                "rating": entry["rating"],
+                "reviews_json": entry["reviews"],
+                "render_mode": SandboxProduct.RenderMode.SSR,
+            }
+            tb_obj, _ = SandboxProduct.objects.update_or_create(
+                slug=entry["slug"], defaults=tb_fields
+            )
+            if entry["internal_sku"] is None:
+                continue
+
+            product = Product.objects.get(sku=entry["internal_sku"])
+            listing, _ = CompetitorListing.objects.get_or_create(
+                product=product,
+                competitor=tb_profile.competitor,
+                url=f"{base_url}/sandbox/techbazaar/p/{tb_obj.slug}/",
+                defaults={
+                    "scraper_profile": tb_profile,
+                    "external_id": tb_obj.sku,
+                    "last_price": tb_obj.price,
+                    "last_in_stock": tb_obj.in_stock,
+                    "last_checked_at": now,
+                },
+            )
+            if not listing.snapshots.exists():
+                series = price_history(f"techbazaar:{tb_obj.sku}", tb_obj.price)
+                created_snapshots += self._create_history(listing, tb_obj, series, now)
+
+        sink_id = uuid.uuid5(uuid.NAMESPACE_URL, "marketpulse:local-webhook-sink")
+        WebhookEndpoint.objects.update_or_create(
+            id=sink_id,
+            defaults={
+                "name": "Local webhook sink",
+                "target_url": f"{base_url}/sandbox/webhook-sink/{sink_id}/",
+                "subscribed_events": ["*"],
+                "is_active": True,
+            },
+        )
 
         if not PriceIncident.objects.exists():
             first_listing = CompetitorListing.objects.filter(product__sku="MN-U2723-03").first()
@@ -280,3 +439,28 @@ class Command(BaseCommand):
                 f"snapshots_created={created_snapshots}"
             )
         )
+
+    @staticmethod
+    def _create_history(
+        listing: CompetitorListing,
+        source: SandboxProduct,
+        series: list[Decimal],
+        now: Any,
+    ) -> int:
+        """Persist one snapshot per day; only today's snapshot reflects live stock state."""
+        last_index = len(series) - 1
+        PriceSnapshot.objects.bulk_create(
+            [
+                PriceSnapshot(
+                    listing=listing,
+                    price=price,
+                    in_stock=source.in_stock if index == last_index else True,
+                    rating=source.rating,
+                    reviews_count=len(source.reviews_json),
+                    raw_reviews_sample=source.reviews_json,
+                    scraped_at=now - timedelta(days=last_index - index),
+                )
+                for index, price in enumerate(series)
+            ]
+        )
+        return len(series)

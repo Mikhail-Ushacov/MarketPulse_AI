@@ -66,7 +66,7 @@ def sync_yaml_configs_from_disk(configs_dir: Path | None = None) -> list[Scraper
         competitor, _ = Competitor.objects.get_or_create(
             slug=parsed.competitor_slug,
             defaults={
-                "name": parsed.competitor_slug.capitalize(),
+                "name": parsed.competitor_name or parsed.competitor_slug.capitalize(),
                 "base_url": sandbox_url,
             },
         )

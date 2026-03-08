@@ -1,5 +1,6 @@
 slug: demoshop-catalog-scrapy
 competitor_slug: demoshop
+competitor_name: DemoShop
 engine: SCRAPY
 schedule_cron: "0 3 * * *"
 timeout_seconds: 30.0

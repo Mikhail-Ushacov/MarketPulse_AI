@@ -1,0 +1,15 @@
+slug: techbazaar-catalog-scrapy
+competitor_slug: techbazaar
+competitor_name: TechBazaar
+engine: SCRAPY
+schedule_cron: "0 4 * * *"
+timeout_seconds: 30.0
+start_urls:
+  - "http://127.0.0.1:8000/sandbox/techbazaar/catalog/"
+discovery_selectors:
+  item_card: "li.tb-card"
+  title: "a.tb-card__link::text"
+  link: "a.tb-card__link::attr(href)"
+  price: "span.tb-card__price::text"
+  sku_attr: "data-tb-id"
+  next_page: "nav.tb-pager a[rel=next]::attr(href)"

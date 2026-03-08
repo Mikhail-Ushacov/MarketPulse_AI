@@ -1,5 +1,6 @@
 slug: demoshop-spa
 competitor_slug: demoshop
+competitor_name: DemoShop
 engine: PLAYWRIGHT
 schedule_cron: "0 */6 * * *"
 timeout_seconds: 20.0

@@ -1,5 +1,6 @@
 slug: demoshop-ssr
 competitor_slug: demoshop
+competitor_name: DemoShop
 engine: HTTPX_BS4
 schedule_cron: "0 */6 * * *"
 timeout_seconds: 12.0
@@ -8,6 +9,7 @@ selectors:
   price: ".price-box .product-price"
   stock: ".price-box .stock-status"
   out_of_stock_keyword: "out of stock"
+  old_price: ".price-box .old-price"
   rating: ".price-box .product-rating"
   review_item: ".reviews-section .review-item"
   review_author: ".review-author"

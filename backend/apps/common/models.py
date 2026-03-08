@@ -25,6 +25,7 @@ class UUIDTimestampedModel(TimestampedModel):
     class Meta:
         abstract = True
 
+
 class AuditEvent(UUIDTimestampedModel):
     """Append-only record of a sensitive action (who did what, to which object, from where)."""
 

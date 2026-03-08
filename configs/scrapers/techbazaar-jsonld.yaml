@@ -1,0 +1,7 @@
+slug: techbazaar-jsonld
+competitor_slug: techbazaar
+competitor_name: TechBazaar
+engine: HTTPX_BS4
+price_source: jsonld
+schedule_cron: "30 */4 * * *"
+timeout_seconds: 12.0

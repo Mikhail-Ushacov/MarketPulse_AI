@@ -1,0 +1,30 @@
+{% load shop_format %}<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Каталог | TechBazaar{% if page_obj.number > 1 %} — сторінка {{ page_obj.number }}{% endif %}</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1c1917; background: #fffaf3; }
+    .tb-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .tb-card { border: 1px solid #e7e0d4; padding: 1rem; background: #fff; }
+    .tb-card__price { display: block; margin-top: .5rem; font-weight: 700; }
+    .tb-pager { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Каталог техніки</h1>
+  <ul class="tb-grid">
+    {% for item in page_obj %}
+      <li class="tb-card" data-tb-id="{{ item.sku }}">
+        <a class="tb-card__link" href="{% url 'techbazaar-product' slug=item.slug %}">{{ item.title }}</a>
+        <span class="tb-card__price">{{ item.price|uah }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  <nav class="tb-pager" aria-label="Сторінки">
+    {% if page_obj.has_previous %}<a rel="prev" href="?p={{ page_obj.previous_page_number }}">← Назад</a>{% else %}<span></span>{% endif %}
+    <span>{{ page_obj.number }} з {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a rel="next" href="?p={{ page_obj.next_page_number }}">Далі →</a>{% else %}<span></span>{% endif %}
+  </nav>
+</body>
+</html>

@@ -7,7 +7,8 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
-from apps.sandbox.models import SandboxProduct
+from apps.sandbox.market import tick_market
+from apps.sandbox.models import SandboxProduct, Shop
 
 
 class Command(BaseCommand):
@@ -16,7 +17,13 @@ class Command(BaseCommand):
     help = "Simulate a competitor price drop, stock outage, or selector breakage in Sandbox."
 
     def add_arguments(self, parser: CommandParser) -> None:
-        parser.add_argument("--slug", required=True, help="SandboxProduct slug to mutate")
+        parser.add_argument("--slug", help="SandboxProduct slug to mutate")
+        parser.add_argument(
+            "--tick",
+            choices=[shop.value.lower() for shop in Shop],
+            help="Advance a whole shop by one step of its own pricing strategy",
+        )
+        parser.add_argument("--seed", type=int, help="Seed for --tick, for reproducible runs")
         parser.add_argument(
             "--price-drop-pct",
             type=float,
@@ -40,7 +47,16 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
-        slug: str = options["slug"]
+        if options["tick"]:
+            moves = tick_market(options["tick"].upper(), seed=options["seed"])
+            for move in moves:
+                self.stdout.write(f"{move.sku}: {move.old} -> {move.new} ({move.note})")
+            self.stdout.write(self.style.SUCCESS(f"{len(moves)} change(s) applied."))
+            return
+
+        slug: str | None = options["slug"]
+        if not slug:
+            raise CommandError("Pass --slug for a single product or --tick for a whole shop.")
         try:
             product = SandboxProduct.objects.get(slug=slug)
         except SandboxProduct.DoesNotExist as exc:

@@ -1,0 +1,16 @@
+slug: techbazaar-css
+competitor_slug: techbazaar
+competitor_name: TechBazaar
+engine: HTTPX_BS4
+schedule_cron: "45 */4 * * *"
+timeout_seconds: 12.0
+selectors:
+  price: ".tb-price .tb-price__now"
+  old_price: ".tb-price .tb-price__old"
+  stock: ".tb-availability"
+  out_of_stock_keyword: "немає в наявності"
+  rating: ".tb-rating"
+  review_item: ".tb-reviews .tb-review"
+  review_author: ".tb-review__author"
+  review_score: ".tb-review__score"
+  review_text: ".tb-review__text"
