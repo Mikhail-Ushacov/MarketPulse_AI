@@ -28,6 +28,18 @@ class ScraperProfile(UUIDTimestampedModel):
     schedule_cron = models.CharField(max_length=64, default="0 */6 * * *")
     is_enabled = models.BooleanField(default=True, db_index=True)
     last_synced_to_git_at = models.DateTimeField(null=True, blank=True)
+    last_scheduled_at = models.DateTimeField(null=True, blank=True)
+
+    class CircuitState(models.TextChoices):
+        CLOSED = "CLOSED", "Closed"
+        OPEN = "OPEN", "Open"
+        HALF_OPEN = "HALF_OPEN", "Half-open"
+
+    circuit_state = models.CharField(
+        max_length=10, choices=CircuitState.choices, default=CircuitState.CLOSED, db_index=True
+    )
+    consecutive_failures = models.PositiveIntegerField(default=0)
+    circuit_opened_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ("slug",)
@@ -50,6 +62,8 @@ class ScrapeRun(UUIDTimestampedModel):
         SUCCESS = "SUCCESS", "Success"
         SELECTOR_BROKEN = "SELECTOR_BROKEN", "Selector Broken"
         FAILED = "FAILED", "Failed"
+        CIRCUIT_OPEN = "CIRCUIT_OPEN", "Skipped (circuit open)"
+        QUARANTINED = "QUARANTINED", "Price quarantined"
 
     profile = models.ForeignKey(
         ScraperProfile,
@@ -80,6 +94,16 @@ class ScrapeRun(UUIDTimestampedModel):
     error_message = models.TextField(blank=True)
     dom_snippet_path = models.CharField(max_length=500, blank=True)
     screenshot_path = models.CharField(max_length=500, blank=True)
+    # 64-bit perceptual hash of the page screenshot (hex) and its distance to the previous run.
+    visual_hash = models.CharField(max_length=16, blank=True)
+    visual_distance = models.PositiveSmallIntegerField(null=True, blank=True)
+    batch = models.ForeignKey(
+        "scrapers.ScrapeBatch",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="runs",
+    )
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 
@@ -88,3 +112,31 @@ class ScrapeRun(UUIDTimestampedModel):
 
     def __str__(self) -> str:
         return f"ScrapeRun({self.profile.slug}, {self.status})"
+
+
+class ScrapeBatch(UUIDTimestampedModel):
+    """A set of scrape runs launched together, tracked as one unit of work."""
+
+    class Scope(models.TextChoices):
+        LISTINGS = "LISTINGS", "Selected listings"
+        COMPETITOR = "COMPETITOR", "Competitor"
+        CATEGORY = "CATEGORY", "Product category"
+        ALL = "ALL", "All active listings"
+
+    scope = models.CharField(max_length=12, choices=Scope.choices)
+    scope_value = models.CharField(max_length=120, blank=True)
+    total = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="scrape_batches",
+    )
+
+    class Meta:
+        ordering = ("-created_at",)
+        verbose_name_plural = "scrape batches"
+
+    def __str__(self) -> str:
+        return f"Batch({self.scope}, {self.total} runs)"

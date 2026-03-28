@@ -8,6 +8,9 @@
     .price-box { margin: 1rem 0; padding: 1rem; border: 1px solid #e4e4e7; border-radius: 6px; }
     .product-price, .price-v2-obfuscated { font-family: monospace; font-size: 1.5rem; font-weight: 700; }
     .review-item { border-top: 1px solid #f4f4f5; padding: 0.75rem 0; }
+    body.redesign { background: #0f172a; color: #e2e8f0; max-width: 1040px; }
+    body.redesign .redesign-banner { background: #f59e0b; color: #1c1917; padding: 1.25rem; margin: -1rem -1rem 1.5rem; font-weight: 700; font-size: 1.25rem; text-align: center; }
+    body.redesign .price-box { border-color: #f59e0b; background: #1e293b; }
   </style>
 </head>
 <body>
@@ -27,6 +30,14 @@
         const data = await res.json();
 
         root.replaceChildren();
+
+        if (data.broken_selector_mode) {
+          document.body.classList.add("redesign");
+          const banner = document.createElement("div");
+          banner.className = "redesign-banner";
+          banner.textContent = "Новий дизайн магазину";
+          document.body.prepend(banner);
+        }
 
         const title = document.createElement("h1");
         title.className = "product-title";

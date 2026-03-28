@@ -33,6 +33,7 @@ def _build_incident_prompt(incident: PriceIncident) -> str:
 
     recent_snaps = list(
         PriceSnapshot.objects.filter(listing=listing)
+        .exclude(quarantine_state__in=["PENDING", "REJECTED"])
         .order_by("-scraped_at")[:7]
         .values("price", "in_stock", "rating", "scraped_at")
     )

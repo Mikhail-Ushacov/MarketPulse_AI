@@ -5,7 +5,8 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from croniter import croniter
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class SelectorMap(BaseModel):
@@ -33,6 +34,33 @@ class CatalogDiscoverySelectors(BaseModel):
     next_page: str | None = None
 
 
+class AntiBotConfig(BaseModel):
+    """Politeness and evasion settings applied to every request of a profile."""
+
+    rate_limit_rpm: int | None = Field(default=None, ge=1, le=6000)
+    # Random pause (min, max) in milliseconds added before each request.
+    jitter_ms: tuple[int, int] = (0, 0)
+    # May reference environment variables as `${PROXY_URL}` so secrets stay out of Git.
+    proxy_url: str | None = None
+    rotate_user_agents: bool = False
+    max_retries: int = Field(default=2, ge=0, le=6)
+    respect_retry_after: bool = True
+
+    @model_validator(mode="after")
+    def validate_jitter(self) -> AntiBotConfig:
+        low, high = self.jitter_ms
+        if low < 0 or high < low or high > 30_000:
+            raise ValueError("jitter_ms must be [min, max] with 0 <= min <= max <= 30000.")
+        return self
+
+
+class CircuitBreakerConfig(BaseModel):
+    """Stop hitting a profile that keeps failing, then probe again after a cool-down."""
+
+    failure_threshold: int = Field(default=5, ge=1, le=50)
+    cooldown_seconds: int = Field(default=300, ge=10, le=86_400)
+
+
 class ScraperYamlConfig(BaseModel):
     """Validated representation of `configs/scrapers/*.yaml`."""
 
@@ -49,6 +77,15 @@ class ScraperYamlConfig(BaseModel):
     start_urls: list[str] = Field(default_factory=list)
     selectors: SelectorMap | None = None
     discovery_selectors: CatalogDiscoverySelectors | None = None
+    anti_bot: AntiBotConfig = Field(default_factory=AntiBotConfig)
+    circuit_breaker: CircuitBreakerConfig = Field(default_factory=CircuitBreakerConfig)
+
+    @field_validator("schedule_cron")
+    @classmethod
+    def validate_cron(cls, value: str) -> str:
+        if not croniter.is_valid(value):
+            raise ValueError(f"'{value}' is not a valid 5-field cron expression.")
+        return value
 
     @model_validator(mode="after")
     def validate_engine_requirements(self) -> ScraperYamlConfig:

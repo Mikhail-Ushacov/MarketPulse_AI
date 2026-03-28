@@ -104,6 +104,7 @@ def evaluate_snapshot_for_incidents(
     *,
     previous_price: Decimal | None,
     previous_in_stock: bool | None,
+    previous_old_price: Decimal | None = None,
 ) -> list[PriceIncident]:
     """Detect price drops, margin breaches, stock outages, and negative review spikes.
 
@@ -133,8 +134,9 @@ def evaluate_snapshot_for_incidents(
 
     breaches_drop_rule = drop_vs_prev_pct >= listing.alert_drop_pct
     breaches_undercut_rule = undercut_vs_our_pct >= listing.alert_drop_pct
+    price_rule_breached = breaches_drop_rule or breaches_undercut_rule
 
-    if breaches_drop_rule or breaches_undercut_rule:
+    if price_rule_breached:
         severity = (
             PriceIncident.Severity.CRITICAL
             if snapshot.price < margin_floor_price
@@ -241,7 +243,80 @@ def evaluate_snapshot_for_incidents(
             transaction.on_commit(partial(dispatch_incident_notifications_task, str(inc.id)))
             created_or_updated.append(inc)
 
+    # 4. Promotion: a "was/now" price appeared. Skipped when a price rule already fired,
+    # because the price-drop incident covers the same event.
+    promo_open = PriceIncident.objects.filter(
+        listing=listing,
+        incident_type=PriceIncident.IncidentType.PROMO_STARTED,
+        status__in=OPEN_STATUSES,
+    ).first()
+    if snapshot.old_price is not None and snapshot.old_price > snapshot.price:
+        depth = (
+            (snapshot.old_price - snapshot.price) / snapshot.old_price * Decimal("100")
+        ).quantize(Decimal("0.01"))
+        starts_now = previous_old_price is None and depth >= listing.alert_drop_pct
+        if starts_now and not price_rule_breached and promo_open is None:
+            inc = PriceIncident.objects.create(
+                listing=listing,
+                trigger_snapshot=snapshot,
+                trigger_run=snapshot.scrape_run,
+                incident_type=PriceIncident.IncidentType.PROMO_STARTED,
+                severity=PriceIncident.Severity.MEDIUM,
+                title=f"{product.sku}: {listing.competitor.name} promo at -{depth}%",
+                summary=(
+                    f"{listing.competitor.name} shows {snapshot.price} {product.currency} "
+                    f"(was {snapshot.old_price}). Our price: {product.our_price}."
+                ),
+                price_delta_pct=-depth,
+                competitor_price=snapshot.price,
+                our_price_at_trigger=product.our_price,
+            )
+            transaction.on_commit(partial(dispatch_incident_notifications_task, str(inc.id)))
+            created_or_updated.append(inc)
+    elif previous_old_price is not None and snapshot.old_price is None and promo_open is not None:
+        IncidentNote.objects.create(
+            incident=promo_open,
+            note_type=IncidentNote.NoteType.STATUS_CHANGE,
+            body=f"Promotion ended; competitor price is back to {snapshot.price}.",
+        )
+
     return created_or_updated
+
+
+@transaction.atomic
+def create_layout_drift_incident(
+    *,
+    listing: CompetitorListing,
+    run: ScrapeRun,
+    distance: int,
+) -> PriceIncident:
+    """Early warning: the page looks different although the selectors still match."""
+    existing = PriceIncident.objects.filter(
+        listing=listing,
+        incident_type=PriceIncident.IncidentType.LAYOUT_DRIFT,
+        status__in=OPEN_STATUSES,
+    ).first()
+    summary = (
+        f"The {listing.competitor.name} page differs from the previous scrape "
+        f"({distance}/64 perceptual-hash bits). Selectors still match, but verify them."
+    )
+    if existing is not None:
+        existing.trigger_run = run
+        existing.summary = summary
+        existing.save(update_fields=["trigger_run", "summary", "updated_at"])
+        return existing
+
+    inc = PriceIncident.objects.create(
+        listing=listing,
+        trigger_run=run,
+        incident_type=PriceIncident.IncidentType.LAYOUT_DRIFT,
+        severity=PriceIncident.Severity.LOW,
+        title=f"{listing.product.sku}: {listing.competitor.name} layout changed",
+        summary=summary,
+        our_price_at_trigger=listing.product.our_price,
+    )
+    transaction.on_commit(partial(dispatch_incident_notifications_task, str(inc.id)))
+    return inc
 
 
 @transaction.atomic

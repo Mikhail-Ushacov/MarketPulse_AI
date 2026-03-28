@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ from typing import Any
 
 from django.conf import settings
 
+from apps.scrapers.antibot import pick_user_agent, resolve_proxy
 from apps.scrapers.exceptions import ScraperFetchError
 from apps.scrapers.parsers import parse_decimal_price
 from apps.scrapers.schemas import DiscoveredCatalogItem, ScraperYamlConfig
@@ -32,7 +34,19 @@ class ScrapyRunner:
             "start_urls": start_urls_override or config.start_urls,
             "timeout_seconds": config.timeout_seconds,
             "discovery_selectors": config.discovery_selectors.model_dump(),
+            "user_agent": pick_user_agent(config.anti_bot),
+            "max_retries": config.anti_bot.max_retries,
+            # Scrapy has its own scheduler, so the RPM cap becomes a per-request delay.
+            "download_delay": (
+                60.0 / config.anti_bot.rate_limit_rpm if config.anti_bot.rate_limit_rpm else 0.0
+            ),
+            "jitter": config.anti_bot.jitter_ms[1] > 0,
         }
+        proxy = resolve_proxy(config.anti_bot)
+        child_env = os.environ.copy()
+        if proxy:
+            # Scrapy's HttpProxyMiddleware reads the standard proxy variables.
+            child_env.update({"http_proxy": proxy, "https_proxy": proxy})
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir)
@@ -53,6 +67,7 @@ class ScrapyRunner:
                 cwd=str(settings.BASE_DIR),
                 capture_output=True,
                 text=True,
+                env=child_env,
                 timeout=max(int(config.timeout_seconds) + 20, 45),
                 check=False,
             )

@@ -16,6 +16,8 @@ class PriceIncident(UUIDTimestampedModel):
         OUT_OF_STOCK = "OUT_OF_STOCK", "Competitor Out of Stock"
         NEGATIVE_REVIEWS = "NEGATIVE_REVIEWS", "Negative Reviews Spike"
         SELECTOR_BROKEN = "SELECTOR_BROKEN", "Scraper Selector Broken"
+        PROMO_STARTED = "PROMO_STARTED", "Competitor Promotion"
+        LAYOUT_DRIFT = "LAYOUT_DRIFT", "Storefront Layout Changed"
 
     class Status(models.TextChoices):
         NEW = "NEW", "New"

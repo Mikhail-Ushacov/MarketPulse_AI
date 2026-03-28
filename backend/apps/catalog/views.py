@@ -2,20 +2,26 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.accounts.models import User
 from apps.catalog.models import Competitor, CompetitorListing, PriceSnapshot, Product
+from apps.catalog.quarantine import review_snapshot
 from apps.catalog.serializers import (
     CompetitorListingSerializer,
     CompetitorSerializer,
     EnqueuedScrapeResponseSerializer,
+    PriceSnapshotDetailSerializer,
     PriceSnapshotSerializer,
     ProductSerializer,
+    QuarantineReviewSerializer,
 )
 from apps.common.permissions import (
     ApiKeyScopesMixin,
@@ -109,3 +115,31 @@ class CompetitorListingViewSet(
             {"run_id": run.id, "status": run.status, "listing_id": listing.id},
             status=status.HTTP_202_ACCEPTED,
         )
+
+
+class PriceSnapshotViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet[PriceSnapshot],
+):
+    """Browse observed prices; review the ones quarantined as likely parsing mistakes."""
+
+    queryset = PriceSnapshot.objects.select_related(
+        "listing__product", "listing__competitor"
+    ).order_by("-scraped_at")
+    serializer_class = PriceSnapshotDetailSerializer
+    permission_classes = (IsOperatorOrAdmin,)
+    filterset_fields = ("listing", "quarantine_state", "in_stock")
+    ordering_fields = ("scraped_at", "price")
+
+    @extend_schema(request=QuarantineReviewSerializer, responses=PriceSnapshotDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="accept")
+    def accept(self, request: Request, pk: str | None = None) -> Response:
+        snapshot = review_snapshot(self.get_object(), accept=True, actor=cast(User, request.user))
+        return Response(PriceSnapshotDetailSerializer(snapshot).data)
+
+    @extend_schema(request=QuarantineReviewSerializer, responses=PriceSnapshotDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request: Request, pk: str | None = None) -> Response:
+        snapshot = review_snapshot(self.get_object(), accept=False, actor=cast(User, request.user))
+        return Response(PriceSnapshotDetailSerializer(snapshot).data)

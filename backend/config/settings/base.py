@@ -186,6 +186,8 @@ SPECTACULAR_SETTINGS = {
             ("SUCCESS", "Success"),
             ("SELECTOR_BROKEN", "Selector Broken"),
             ("FAILED", "Failed"),
+            ("CIRCUIT_OPEN", "Skipped (circuit open)"),
+            ("QUARANTINED", "Price quarantined"),
         ],
         "DeliveryStatusEnum": [
             ("DELIVERED", "Delivered"),

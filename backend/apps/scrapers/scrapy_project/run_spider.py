@@ -68,8 +68,12 @@ def main() -> None:
         settings={
             "LOG_LEVEL": "WARNING",
             "ROBOTSTXT_OBEY": False,
-            "USER_AGENT": "MarketPulseBot/1.0 (+catalog-discovery)",
+            "USER_AGENT": spec.get("user_agent", "MarketPulseBot/1.0 (+catalog-discovery)"),
             "DOWNLOAD_TIMEOUT": float(spec.get("timeout_seconds", 30.0)),
+            "DOWNLOAD_DELAY": float(spec.get("download_delay", 0.0)),
+            "RANDOMIZE_DOWNLOAD_DELAY": bool(spec.get("jitter", False)),
+            "RETRY_TIMES": int(spec.get("max_retries", 2)),
+            "AUTOTHROTTLE_ENABLED": True,
         }
     )
 

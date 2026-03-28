@@ -8,9 +8,15 @@
     .price-box { margin: 1rem 0; padding: 1rem; border: 1px solid #e4e4e7; border-radius: 6px; }
     .product-price, .price-v2-obfuscated { font-family: monospace; font-size: 1.5rem; font-weight: 700; }
     .review-item { border-top: 1px solid #f4f4f5; padding: 0.75rem 0; }
+    {% if broken %}
+    body { background: #0f172a; color: #e2e8f0; max-width: 1040px; }
+    .redesign-banner { background: #f59e0b; color: #1c1917; padding: 1.25rem; margin: -1rem -1rem 1.5rem; font-weight: 700; font-size: 1.25rem; text-align: center; }
+    .price-box { border-color: #f59e0b; background: #1e293b; }
+    {% endif %}
   </style>
 </head>
 <body>
+  {% if broken %}<div class="redesign-banner">Новий дизайн магазину</div>{% endif %}
   <a href="{% url 'sandbox-catalog' %}">← Catalog</a>
   <main class="product-detail" data-sku="{{ product.sku }}">
     <h1 class="product-title">{{ product.title }}</h1>

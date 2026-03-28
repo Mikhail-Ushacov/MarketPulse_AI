@@ -36,6 +36,7 @@ class CompetitorListingSummarySerializer(serializers.ModelSerializer[CompetitorL
             "scraper_engine",
             "url",
             "last_price",
+            "last_old_price",
             "last_in_stock",
             "last_checked_at",
             "alert_drop_pct",
@@ -107,6 +108,7 @@ class CompetitorListingSerializer(serializers.ModelSerializer[CompetitorListing]
             "url",
             "external_id",
             "last_price",
+            "last_old_price",
             "last_in_stock",
             "last_checked_at",
             "alert_drop_pct",
@@ -127,17 +129,20 @@ class PriceSnapshotSerializer(serializers.ModelSerializer[PriceSnapshot]):
 
     class Meta:
         model = PriceSnapshot
-        fields = (
+        fields: tuple[str, ...] = (
             "id",
             "listing",
             "scrape_run",
             "price",
+            "old_price",
             "in_stock",
             "rating",
             "reviews_count",
             "raw_reviews_sample",
             "screenshot_path",
             "screenshot_url",
+            "quarantine_state",
+            "quarantine_reason",
             "scraped_at",
         )
         read_only_fields = fields
@@ -146,6 +151,30 @@ class PriceSnapshotSerializer(serializers.ModelSerializer[PriceSnapshot]):
         if not obj.screenshot_path:
             return None
         return f"/media/{obj.screenshot_path.lstrip('/')}"
+
+
+class PriceSnapshotDetailSerializer(PriceSnapshotSerializer):
+    """Adds listing context so a reviewer can judge a quarantined price at a glance."""
+
+    product_sku = serializers.CharField(source="listing.product.sku", read_only=True)
+    competitor_name = serializers.CharField(source="listing.competitor.name", read_only=True)
+    previous_price = serializers.SerializerMethodField()
+
+    class Meta(PriceSnapshotSerializer.Meta):
+        fields: tuple[str, ...] = (
+            *PriceSnapshotSerializer.Meta.fields,
+            "product_sku",
+            "competitor_name",
+            "previous_price",
+        )
+        read_only_fields = fields
+
+    def get_previous_price(self, obj: PriceSnapshot) -> str | None:
+        return str(obj.listing.last_price) if obj.listing.last_price is not None else None
+
+
+class QuarantineReviewSerializer(serializers.Serializer[dict[str, Any]]):
+    comment = serializers.CharField(required=False, allow_blank=True, max_length=300)
 
 
 class EnqueuedScrapeResponseSerializer(serializers.Serializer[dict[str, Any]]):

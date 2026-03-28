@@ -27,10 +27,23 @@ class ScraperProfileSerializer(serializers.ModelSerializer[ScraperProfile]):
             "config_hash",
             "schedule_cron",
             "is_enabled",
+            "circuit_state",
+            "consecutive_failures",
+            "circuit_opened_at",
+            "last_scheduled_at",
             "last_synced_to_git_at",
             "updated_at",
         )
-        read_only_fields = ("id", "config_hash", "last_synced_to_git_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "config_hash",
+            "circuit_state",
+            "consecutive_failures",
+            "circuit_opened_at",
+            "last_scheduled_at",
+            "last_synced_to_git_at",
+            "updated_at",
+        )
 
     def validate_config_yaml(self, value: str) -> str:
         try:
@@ -88,6 +101,8 @@ class ScrapeRunSerializer(serializers.ModelSerializer[ScrapeRun]):
             "error_message",
             "screenshot_url",
             "dom_snippet_url",
+            "visual_distance",
+            "batch",
             "started_at",
             "finished_at",
             "created_at",

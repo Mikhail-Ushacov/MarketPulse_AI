@@ -8,10 +8,12 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.common.audit import record_audit
 from apps.common.exceptions import DomainError
 from apps.common.permissions import IsAdminRole, IsOperatorOrAdmin
 from apps.common.throttling import ActionThrottleMixin
 from apps.integrations.services.github_service import push_scraper_yaml_to_github
+from apps.scrapers import circuit
 from apps.scrapers.models import ScraperProfile, ScrapeRun
 from apps.scrapers.serializers import (
     DiscoveryEnqueueResponseSerializer,
@@ -65,6 +67,20 @@ class ScraperProfileViewSet(ActionThrottleMixin, viewsets.ModelViewSet[ScraperPr
             {"run_id": run.id, "status": run.status, "profile_id": profile.id},
             status=status.HTTP_202_ACCEPTED,
         )
+
+    @extend_schema(request=None, responses={200: ScraperProfileSerializer})
+    @action(detail=True, methods=["post"], url_path="reset-circuit")
+    def reset_circuit(self, request: Request, pk: str | None = None) -> Response:
+        profile = self.get_object()
+        circuit.reset(profile)
+        record_audit(
+            "scraper.circuit.reset",
+            request=request,
+            target=profile,
+            metadata={"previous_state": profile.circuit_state},
+        )
+        profile.refresh_from_db()
+        return Response(ScraperProfileSerializer(profile).data)
 
     @extend_schema(request=None, responses={200: dict})
     @action(detail=True, methods=["post"], url_path="push-gitops")

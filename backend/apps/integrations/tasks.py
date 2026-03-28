@@ -29,6 +29,8 @@ def dispatch_incident_notifications_task(incident_id: str) -> None:
         PriceIncident.IncidentType.OUT_OF_STOCK: "stock.out",
         PriceIncident.IncidentType.NEGATIVE_REVIEWS: "reviews.negative",
         PriceIncident.IncidentType.SELECTOR_BROKEN: "scraper.broken",
+        PriceIncident.IncidentType.PROMO_STARTED: "promo.started",
+        PriceIncident.IncidentType.LAYOUT_DRIFT: "layout.drifted",
     }
     event_name = event_map.get(incident.incident_type, "incident.created")
     payload = {

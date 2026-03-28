@@ -68,6 +68,7 @@ class CompetitorListing(UUIDTimestampedModel):
     url = models.URLField(max_length=500)
     external_id = models.CharField(max_length=80, blank=True)
     last_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    last_old_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     last_in_stock = models.BooleanField(null=True, blank=True)
     last_checked_at = models.DateTimeField(null=True, blank=True)
     alert_drop_pct = models.DecimalField(
@@ -105,12 +106,24 @@ class PriceSnapshot(UUIDTimestampedModel):
         blank=True,
         related_name="snapshots",
     )
+
+    class QuarantineState(models.TextChoices):
+        NONE = "", "Not quarantined"
+        PENDING = "PENDING", "Awaiting review"
+        ACCEPTED = "ACCEPTED", "Accepted by operator"
+        REJECTED = "REJECTED", "Rejected by operator"
+
     price = models.DecimalField(max_digits=12, decimal_places=2)
+    old_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     in_stock = models.BooleanField(default=True)
     rating = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
     reviews_count = models.PositiveIntegerField(default=0)
     raw_reviews_sample = models.JSONField(default=list)
     screenshot_path = models.CharField(max_length=500, blank=True)
+    quarantine_state = models.CharField(
+        max_length=10, choices=QuarantineState.choices, blank=True, default="", db_index=True
+    )
+    quarantine_reason = models.CharField(max_length=200, blank=True)
     scraped_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
