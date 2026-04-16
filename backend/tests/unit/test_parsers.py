@@ -50,6 +50,7 @@ def test_extract_offer_raises_selector_not_found_with_dom() -> None:
     assert exc_info.value.selector_name == "price"
     assert "price-v2-obfuscated" in exc_info.value.dom_snippet
 
+
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
@@ -63,3 +64,12 @@ def test_extract_offer_raises_selector_not_found_with_dom() -> None:
 )
 def test_parse_decimal_price_handles_storefront_formats(raw: str, expected: Decimal | None) -> None:
     assert parse_decimal_price(raw) == expected
+
+
+def test_malformed_css_selector_is_rejected_when_the_profile_is_saved() -> None:
+    raw = (
+        "slug: bad\ncompetitor_slug: shop\nengine: HTTPX_BS4\n"
+        'selectors:\n  price: "div[["\n  stock: ".stock"\n'
+    )
+    with pytest.raises(InvalidScraperConfigError, match="not a valid CSS selector"):
+        parse_and_validate_yaml(raw)

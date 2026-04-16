@@ -11,74 +11,16 @@ import pytest
 from django.utils import timezone
 from PIL import Image, ImageDraw
 
-from apps.catalog.models import Competitor, CompetitorListing, PriceSnapshot, Product
+from apps.catalog.models import CompetitorListing, PriceSnapshot
 from apps.crm.models import PriceIncident
 from apps.scrapers import services
 from apps.scrapers.exceptions import ScraperFetchError, SelectorNotFoundError
 from apps.scrapers.models import ScraperProfile, ScrapeRun
 from apps.scrapers.schemas import ScrapedOffer
 from apps.scrapers.visual import DRIFT_THRESHOLD, dhash, hamming
+from tests.factories import ScriptedScraper
 
 pytestmark = pytest.mark.django_db
-
-PROFILE_YAML = """
-slug: fake-profile
-competitor_slug: fake-shop
-engine: HTTPX_BS4
-price_source: jsonld
-circuit_breaker:
-  failure_threshold: 3
-  cooldown_seconds: 60
-"""
-
-
-class ScriptedScraper:
-    """Returns queued offers, raising any queued exception instead."""
-
-    def __init__(self) -> None:
-        self.queue: list[ScrapedOffer | Exception] = []
-        self.calls = 0
-
-    def fetch_offer(self, url: str, config: Any, *, media_root: Path | None = None) -> ScrapedOffer:
-        self.calls += 1
-        item = self.queue.pop(0)
-        if isinstance(item, Exception):
-            raise item
-        return item
-
-
-@pytest.fixture
-def scraper(monkeypatch: pytest.MonkeyPatch) -> ScriptedScraper:
-    fake = ScriptedScraper()
-    monkeypatch.setattr(services, "get_scraper_for_engine", lambda engine: fake)
-    return fake
-
-
-@pytest.fixture
-def listing() -> CompetitorListing:
-    competitor = Competitor.objects.create(name="Fake", slug="fake-shop", base_url="http://x")
-    profile = ScraperProfile.objects.create(
-        slug="fake-profile",
-        competitor=competitor,
-        engine="HTTPX_BS4",
-        config_yaml=PROFILE_YAML,
-        config_hash="0" * 64,
-    )
-    product = Product.objects.create(
-        sku="SKU-1",
-        title="Thing",
-        category="Misc",
-        our_price=Decimal("4490.00"),
-        cost_price=Decimal("3000.00"),
-    )
-    return CompetitorListing.objects.create(
-        product=product,
-        competitor=competitor,
-        scraper_profile=profile,
-        url="http://x/p/1",
-        last_price=Decimal("4500.00"),
-        last_in_stock=True,
-    )
 
 
 def _offer(price: str, *, old: str | None = None, in_stock: bool = True) -> ScrapedOffer:

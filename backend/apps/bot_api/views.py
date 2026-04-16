@@ -41,12 +41,14 @@ def _get_linked_user(chat_id_raw: str | None) -> User | None:
         return None
     return User.objects.filter(is_active=True, telegram_chat_id=int(chat_id_raw)).first()
 
+
 class BotScrapeSkuInputSerializer(serializers.Serializer[dict[str, Any]]):
     telegram_chat_id = serializers.IntegerField()
 
+
 class BotLinkAccountView(APIView):
     """Redeem a one-time `/link <code>` token and bind Telegram chat_id to a CRM User."""
-    
+
     authentication_classes = ()
     permission_classes = (BotServicePermission,)
 
@@ -116,12 +118,14 @@ class BotSummaryView(APIView):
             }
         )
 
+
 class BotIncidentItemSerializer(serializers.Serializer[dict[str, Any]]):
     id = serializers.UUIDField()
     sku = serializers.CharField()
     severity = serializers.CharField()
     status = serializers.CharField()
     title = serializers.CharField()
+
 
 class BotIncidentsListView(APIView):
     """Return up to 8 open CRM incidents for `/incidents` command."""

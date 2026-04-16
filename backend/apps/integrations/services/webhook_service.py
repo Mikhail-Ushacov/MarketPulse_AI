@@ -92,6 +92,8 @@ def deliver_to_endpoint(
         response_excerpt=last_excerpt,
         latency_ms=latency,
     )
+
+
 def dispatch_webhook_event(
     event_name: str,
     payload: dict[str, Any],

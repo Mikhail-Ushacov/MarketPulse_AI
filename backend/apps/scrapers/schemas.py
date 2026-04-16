@@ -5,8 +5,9 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, Literal
 
+import soupsieve
 from croniter import croniter
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 
 class SelectorMap(BaseModel):
@@ -21,6 +22,18 @@ class SelectorMap(BaseModel):
     review_author: str | None = None
     review_score: str | None = None
     review_text: str | None = None
+
+    @field_validator("*")
+    @classmethod
+    def validate_css(cls, value: str | None, info: ValidationInfo) -> str | None:
+        """Reject malformed selectors when the profile is saved, not when it first runs."""
+        if value is None or info.field_name == "out_of_stock_keyword":
+            return value
+        try:
+            soupsieve.compile(value)
+        except soupsieve.SelectorSyntaxError as exc:
+            raise ValueError(f"'{value}' is not a valid CSS selector: {exc.args[0]}") from exc
+        return value
 
 
 class CatalogDiscoverySelectors(BaseModel):

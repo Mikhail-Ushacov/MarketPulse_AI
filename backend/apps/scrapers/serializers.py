@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db.models import Count
 from rest_framework import serializers
 
 from apps.scrapers.exceptions import InvalidScraperConfigError
-from apps.scrapers.models import ScraperProfile, ScrapeRun
+from apps.scrapers.models import ScrapeBatch, ScraperProfile, ScrapeRun
 from apps.scrapers.services import parse_and_validate_yaml
 
 
@@ -114,3 +115,115 @@ class ScrapeRunSerializer(serializers.ModelSerializer[ScrapeRun]):
 
     def get_dom_snippet_url(self, obj: ScrapeRun) -> str | None:
         return f"/media/{obj.dom_snippet_path}" if obj.dom_snippet_path else None
+
+
+class SelectorPlaygroundRequestSerializer(serializers.Serializer[dict[str, Any]]):
+    url = serializers.URLField(required=False, max_length=500)
+    html = serializers.CharField(required=False, max_length=1_000_000, trim_whitespace=False)
+    engine = serializers.ChoiceField(choices=["HTTPX_BS4", "PLAYWRIGHT"], default="HTTPX_BS4")
+    price_source = serializers.ChoiceField(choices=["css", "jsonld"], default="css")
+    selectors = serializers.DictField(
+        child=serializers.CharField(allow_blank=True, max_length=300),
+        required=False,
+        default=dict,
+    )
+    wait_for_selector = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if bool(attrs.get("url")) == bool(attrs.get("html")):
+            raise serializers.ValidationError("Provide exactly one of 'url' or 'html'.")
+        if len(attrs["selectors"]) > 20:
+            raise serializers.ValidationError({"selectors": "At most 20 selectors."})
+        if attrs["price_source"] == "css" and not any(attrs["selectors"].values()):
+            raise serializers.ValidationError({"selectors": "Enter at least one selector."})
+        return attrs
+
+
+class SelectorResultSerializer(serializers.Serializer[dict[str, Any]]):
+    name = serializers.CharField()
+    selector = serializers.CharField()
+    count = serializers.IntegerField()
+    values = serializers.ListField(child=serializers.CharField(), required=False)
+    markup = serializers.ListField(child=serializers.CharField(), required=False)
+    parsed_price = serializers.CharField(allow_null=True, required=False)
+    error = serializers.CharField(allow_blank=True)
+
+
+class SelectorPlaygroundResponseSerializer(serializers.Serializer[dict[str, Any]]):
+    origin = serializers.ChoiceField(choices=["url", "html"])
+    http_status = serializers.IntegerField(allow_null=True)
+    html_bytes = serializers.IntegerField()
+    timings_ms = serializers.DictField(child=serializers.IntegerField())
+    results = SelectorResultSerializer(many=True)
+    offer = serializers.DictField(allow_null=True)
+    offer_error = serializers.CharField(allow_blank=True)
+
+
+class ScrapeBatchCreateSerializer(serializers.Serializer[dict[str, Any]]):
+    scope = serializers.ChoiceField(choices=ScrapeBatch.Scope.choices)
+    listing_ids = serializers.ListField(
+        child=serializers.UUIDField(), required=False, max_length=500
+    )
+    competitor = serializers.UUIDField(required=False)
+    category = serializers.CharField(required=False, max_length=80)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        scope = attrs["scope"]
+        required = {
+            ScrapeBatch.Scope.LISTINGS: "listing_ids",
+            ScrapeBatch.Scope.COMPETITOR: "competitor",
+            ScrapeBatch.Scope.CATEGORY: "category",
+        }.get(scope)
+        if required and not attrs.get(required):
+            raise serializers.ValidationError({required: f"Required when scope is {scope}."})
+        return attrs
+
+
+class ScrapeBatchSerializer(serializers.ModelSerializer[ScrapeBatch]):
+    counts = serializers.SerializerMethodField()
+    finished = serializers.SerializerMethodField()
+    progress_pct = serializers.SerializerMethodField()
+    created_by_username = serializers.CharField(
+        source="created_by.username", read_only=True, default=None
+    )
+
+    class Meta:
+        model = ScrapeBatch
+        fields = (
+            "id",
+            "scope",
+            "scope_value",
+            "total",
+            "counts",
+            "finished",
+            "progress_pct",
+            "created_by_username",
+            "created_at",
+        )
+        read_only_fields = fields
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._count_cache: dict[str, dict[str, int]] = {}
+
+    def _counts(self, obj: ScrapeBatch) -> dict[str, int]:
+        """One aggregate query per batch, shared by the three computed fields."""
+        key = str(obj.pk)
+        if key not in self._count_cache:
+            rows = obj.runs.values("status").annotate(n=Count("id"))
+            self._count_cache[key] = {row["status"]: row["n"] for row in rows}
+        return self._count_cache[key]
+
+    def get_counts(self, obj: ScrapeBatch) -> dict[str, int]:
+        return self._counts(obj)
+
+    def get_finished(self, obj: ScrapeBatch) -> bool:
+        counts = self._counts(obj)
+        return not counts.get("QUEUED") and not counts.get("RUNNING")
+
+    def get_progress_pct(self, obj: ScrapeBatch) -> int:
+        if not obj.total:
+            return 100
+        counts = self._counts(obj)
+        unfinished = counts.get("QUEUED", 0) + counts.get("RUNNING", 0)
+        return round((obj.total - unfinished) / obj.total * 100)

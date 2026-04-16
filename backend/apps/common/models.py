@@ -51,3 +51,21 @@ class AuditEvent(UUIDTimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.actor_label}: {self.action}"
+
+
+class IdempotencyRecord(UUIDTimestampedModel):
+    """Stored outcome of a POST sent with `Idempotency-Key`, replayed on retries."""
+
+    scope = models.CharField(max_length=200)
+    key = models.CharField(max_length=120)
+    request_hash = models.CharField(max_length=64)
+    status_code = models.PositiveSmallIntegerField()
+    response_body = models.JSONField(null=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=("scope", "key"), name="uq_idempotency_scope_key"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.scope} / {self.key}"

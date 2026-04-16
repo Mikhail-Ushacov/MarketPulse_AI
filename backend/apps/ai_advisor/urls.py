@@ -4,6 +4,4 @@ from apps.ai_advisor.views import AIRecommendationViewSet
 
 API_NAMESPACE = "ai"
 
-VIEWSETS = (
-    ("recommendations", AIRecommendationViewSet, "ai-recommendation"),
-)
+VIEWSETS = (("recommendations", AIRecommendationViewSet, "ai-recommendation"),)

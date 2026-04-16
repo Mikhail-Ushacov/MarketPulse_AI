@@ -42,6 +42,8 @@ class ChaosConfigViewSet(
     http_method_names = ("get", "patch", "post", "head", "options")
 
     def get_queryset(self) -> Any:
+        if getattr(self, "swagger_fake_view", False):
+            return ChaosConfig.objects.none()
         for target in ChaosConfig.Target.values:
             get_config(target)
         return ChaosConfig.objects.all()

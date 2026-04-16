@@ -33,9 +33,7 @@ def export_price_matrix_to_sheets() -> dict[str, Any]:
         raise IntegrationNotConfiguredError("Google Sheets", missing)
 
     if not Path(sa_path).exists():
-        raise IntegrationDeliveryError(
-            f"Google service account file not found at '{sa_path}'."
-        )
+        raise IntegrationDeliveryError(f"Google service account file not found at '{sa_path}'.")
 
     listings = (
         CompetitorListing.objects.select_related("product", "competitor", "scraper_profile")

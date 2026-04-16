@@ -50,3 +50,12 @@ def record_audit(
         ip_address=ip,
         request_id=get_request_id() if get_request_id() != "-" else "",
     )
+
+
+def actor_identity(request: Request) -> str:
+    """Stable string naming who is calling: `user:<pk>`, `apikey:<prefix>` or `anonymous`."""
+    if isinstance(request.auth, ServiceApiKey):
+        return f"apikey:{request.auth.prefix}"
+    if isinstance(request.user, User):
+        return f"user:{request.user.pk}"
+    return "anonymous"

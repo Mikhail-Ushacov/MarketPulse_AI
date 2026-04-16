@@ -83,6 +83,7 @@ class TelegramLinkTokenSerializer(serializers.ModelSerializer[TelegramLinkToken]
     def get_bot_command(self, obj: TelegramLinkToken) -> str:
         return f"/link {obj.code}"
 
+
 class ServiceApiKeySerializer(serializers.ModelSerializer[ServiceApiKey]):
     """Key metadata. The plaintext token is only ever returned by the create response."""
 

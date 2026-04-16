@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "apps.ai_advisor.apps.AiAdvisorConfig",
     "apps.integrations.apps.IntegrationsConfig",
     "apps.bot_api.apps.BotApiConfig",
+    "apps.ops.apps.OpsConfig",
 ]
 
 MIDDLEWARE = [
@@ -144,6 +145,7 @@ REST_FRAMEWORK = {
         "ai": "12/min",
         "scrape_trigger": "30/min",
         "playground": "40/min",
+        "public": "60/min",
         "apikey": "120/min",
     },
     "DEFAULT_PERMISSION_CLASSES": (
@@ -199,6 +201,7 @@ SPECTACULAR_SETTINGS = {
 
 # External service credentials (validated strictly on use; never simulated)
 BOT_SERVICE_TOKEN = os.environ.get("BOT_SERVICE_TOKEN", "")
+METRICS_TOKEN = os.environ.get("METRICS_TOKEN", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")

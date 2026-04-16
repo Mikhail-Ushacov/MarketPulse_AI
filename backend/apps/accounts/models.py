@@ -74,6 +74,7 @@ class TelegramLinkToken(UUIDTimestampedModel):
     def __str__(self) -> str:
         return f"LinkToken({self.user.username}, code={self.code})"
 
+
 class ApiScope(models.TextChoices):
     """Capabilities a service API key can be granted (least privilege)."""
 
