@@ -24,6 +24,16 @@ def run_listing_scrape_task(
     return str(run.status)
 
 
+@db_task(retries=0)
+def propose_selector_fix_task(run_id: str, selector_name: str, selector_value: str) -> str | None:
+    """Look for a replacement selector after a scrape reported a layout change."""
+    from apps.scrapers.healing import propose_selector_fix
+
+    run = ScrapeRun.objects.select_related("profile", "listing").get(id=run_id)
+    proposal = propose_selector_fix(run, selector_name=selector_name, old_selector=selector_value)
+    return str(proposal.pk) if proposal else None
+
+
 @db_task(retries=1, retry_delay=30)
 def run_discovery_scrape_task(profile_id: str, run_id: str) -> int:
     """Execute a queued Scrapy catalog discovery run via subprocess."""

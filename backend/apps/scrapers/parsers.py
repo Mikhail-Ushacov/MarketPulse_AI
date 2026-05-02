@@ -12,6 +12,9 @@ from bs4 import BeautifulSoup
 from apps.scrapers.exceptions import SelectorNotFoundError
 from apps.scrapers.schemas import ScrapedOffer, ScraperYamlConfig
 
+# Enough of the page to repair a selector from later; the GitHub issue gets a shorter excerpt.
+DOM_SNAPSHOT_LIMIT = 150_000
+
 _PRICE_RE = re.compile(r"(\d[\d\s\u00a0.,]*\d|\d)")
 _RATING_RE = re.compile(r"(\d(?:[.,]\d+)?)")
 
@@ -99,7 +102,7 @@ def extract_offer_from_jsonld(
             selector_value=_JSONLD_SELECTOR,
             url=url,
             http_status=http_status,
-            dom_snippet=html[:3000],
+            dom_snippet=html[:DOM_SNAPSHOT_LIMIT],
             screenshot_path=screenshot_path,
         )
 
@@ -195,7 +198,7 @@ def extract_offer_from_html(
             selector_value=sel.price,
             url=url,
             http_status=http_status,
-            dom_snippet=html[:3000],
+            dom_snippet=html[:DOM_SNAPSHOT_LIMIT],
             screenshot_path=screenshot_path,
         )
 
@@ -207,7 +210,7 @@ def extract_offer_from_html(
             selector_value=sel.price,
             url=url,
             http_status=http_status,
-            dom_snippet=html[:3000],
+            dom_snippet=html[:DOM_SNAPSHOT_LIMIT],
             screenshot_path=screenshot_path,
         )
 
@@ -225,7 +228,7 @@ def extract_offer_from_html(
             selector_value=sel.stock,
             url=url,
             http_status=http_status,
-            dom_snippet=html[:3000],
+            dom_snippet=html[:DOM_SNAPSHOT_LIMIT],
             screenshot_path=screenshot_path,
         )
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from typing import cast
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
@@ -27,14 +28,22 @@ from apps.common.throttling import ActionThrottleMixin
 from apps.integrations.services.github_service import push_scraper_yaml_to_github
 from apps.scrapers import circuit
 from apps.scrapers.batches import launch_batch
-from apps.scrapers.models import ScrapeBatch, ScraperProfile, ScrapeRun
+from apps.scrapers.healing import apply_proposal, reject_proposal
+from apps.scrapers.models import (
+    ScrapeBatch,
+    ScraperProfile,
+    ScrapeRun,
+    SelectorHealingProposal,
+)
 from apps.scrapers.playground import PlaygroundRequest, run_playground
 from apps.scrapers.serializers import (
     DiscoveryEnqueueResponseSerializer,
+    HealingApproveSerializer,
     ScrapeBatchCreateSerializer,
     ScrapeBatchSerializer,
     ScraperProfileSerializer,
     ScrapeRunSerializer,
+    SelectorHealingProposalSerializer,
     SelectorPlaygroundRequestSerializer,
     SelectorPlaygroundResponseSerializer,
     YamlValidationInputSerializer,
@@ -192,3 +201,38 @@ class ScrapeBatchViewSet(
 
     def retrieve(self, request: Request, *args: object, **kwargs: object) -> Response:
         return etag_response(request, ScrapeBatchSerializer(self.get_object()).data)
+
+
+class SelectorHealingProposalViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet[SelectorHealingProposal],
+):
+    """Review selector repairs suggested after a layout change. Admins approve or reject."""
+
+    queryset = SelectorHealingProposal.objects.select_related("profile")
+    serializer_class = SelectorHealingProposalSerializer
+    filterset_fields = ("status", "profile", "source")
+
+    def get_permissions(self) -> list[IsAdminRole | IsOperatorOrAdmin]:
+        if self.action in {"approve", "reject"}:
+            return [IsAdminRole()]
+        return [IsOperatorOrAdmin()]
+
+    @extend_schema(request=HealingApproveSerializer, responses=SelectorHealingProposalSerializer)
+    @action(detail=True, methods=["post"], url_path="approve")
+    def approve(self, request: Request, pk: str | None = None) -> Response:
+        options = HealingApproveSerializer(data=request.data)
+        options.is_valid(raise_exception=True)
+        proposal = apply_proposal(
+            self.get_object(),
+            actor=cast(User, request.user),
+            open_pull_request=options.validated_data["open_pull_request"],
+        )
+        return Response(SelectorHealingProposalSerializer(proposal).data)
+
+    @extend_schema(request=None, responses=SelectorHealingProposalSerializer)
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request: Request, pk: str | None = None) -> Response:
+        proposal = reject_proposal(self.get_object(), actor=cast(User, request.user))
+        return Response(SelectorHealingProposalSerializer(proposal).data)

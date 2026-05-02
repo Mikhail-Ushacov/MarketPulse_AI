@@ -133,3 +133,84 @@ class IncidentNote(UUIDTimestampedModel):
 
     def __str__(self) -> str:
         return f"Note({self.note_type}) on {self.incident_id}"
+
+
+class PriceChangeLog(UUIDTimestampedModel):
+    """One proposed or applied change of our own price, with who asked and who approved."""
+
+    class Source(models.TextChoices):
+        MANUAL = "MANUAL", "Manual"
+        AI = "AI", "AI recommendation"
+        RULE = "RULE", "Repricing rule"
+        BOT = "BOT", "Telegram bot"
+        IMPORT = "IMPORT", "Bulk import"
+
+    class Status(models.TextChoices):
+        PENDING_APPROVAL = "PENDING_APPROVAL", "Pending approval"
+        APPLIED = "APPLIED", "Applied"
+        REJECTED = "REJECTED", "Rejected"
+        ROLLED_BACK = "ROLLED_BACK", "Rolled back"
+
+    product = models.ForeignKey(
+        "catalog.Product", on_delete=models.CASCADE, related_name="price_changes"
+    )
+    incident = models.ForeignKey(
+        PriceIncident,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="price_changes",
+    )
+    rule = models.ForeignKey(
+        "crm.RepricingRule",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="changes",
+    )
+    old_price = models.DecimalField(max_digits=12, decimal_places=2)
+    new_price = models.DecimalField(max_digits=12, decimal_places=2)
+    source = models.CharField(max_length=8, choices=Source.choices, db_index=True)
+    status = models.CharField(
+        max_length=18, choices=Status.choices, default=Status.PENDING_APPROVAL, db_index=True
+    )
+    reason = models.CharField(max_length=300, blank=True)
+    margin_override = models.BooleanField(default=False)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        indexes = (models.Index(fields=("product", "-created_at"), name="idx_pricechange_product"),)
+
+    def __str__(self) -> str:
+        return f"{self.product_id}: {self.old_price} -> {self.new_price} ({self.status})"
+
+
+class RepricingRule(UUIDTimestampedModel):
+    """Declarative pricing strategy evaluated against the cheapest competitor listing."""
+
+    class Strategy(models.TextChoices):
+        BEAT_LOWEST_PCT = "BEAT_LOWEST_PCT", "Undercut cheapest competitor by %"
+        MATCH_LOWEST = "MATCH_LOWEST", "Match cheapest competitor"
+        STAY_ABOVE_FLOOR = "STAY_ABOVE_FLOOR", "Hold at margin floor plus %"
+
+    name = models.CharField(max_length=120)
+    strategy = models.CharField(max_length=20, choices=Strategy.choices)
+    # Percent for BEAT_LOWEST_PCT (undercut) and STAY_ABOVE_FLOOR (premium over the floor).
+    value = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    ceiling_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    category = models.CharField(max_length=80, blank=True)
+    sku = models.CharField(max_length=64, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        ordering = ("name",)
+
+    def __str__(self) -> str:
+        return self.name

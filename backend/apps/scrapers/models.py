@@ -140,3 +140,45 @@ class ScrapeBatch(UUIDTimestampedModel):
 
     def __str__(self) -> str:
         return f"Batch({self.scope}, {self.total} runs)"
+
+
+class SelectorHealingProposal(UUIDTimestampedModel):
+    """A proposed replacement for a CSS selector that stopped matching, awaiting review."""
+
+    class Source(models.TextChoices):
+        HEURISTIC = "HEURISTIC", "DOM heuristic"
+        GEMINI = "GEMINI", "Gemini"
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending review"
+        APPLIED = "APPLIED", "Applied"
+        REJECTED = "REJECTED", "Rejected"
+
+    profile = models.ForeignKey(
+        ScraperProfile, on_delete=models.CASCADE, related_name="healing_proposals"
+    )
+    run = models.ForeignKey(
+        ScrapeRun, on_delete=models.SET_NULL, null=True, related_name="healing_proposals"
+    )
+    selector_name = models.CharField(max_length=40)
+    old_selector = models.CharField(max_length=300)
+    new_selector = models.CharField(max_length=300)
+    source = models.CharField(max_length=10, choices=Source.choices)
+    confidence = models.FloatField(default=0)
+    extracted_value = models.CharField(max_length=80, blank=True)
+    validation_note = models.CharField(max_length=300, blank=True)
+    yaml_diff = models.TextField()
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True
+    )
+    decided_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    pull_request_url = models.URLField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"{self.profile_id}:{self.selector_name} {self.old_selector} -> {self.new_selector}"

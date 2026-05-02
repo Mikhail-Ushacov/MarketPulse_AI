@@ -8,7 +8,7 @@ from django.db.models import Count
 from rest_framework import serializers
 
 from apps.scrapers.exceptions import InvalidScraperConfigError
-from apps.scrapers.models import ScrapeBatch, ScraperProfile, ScrapeRun
+from apps.scrapers.models import ScrapeBatch, ScraperProfile, ScrapeRun, SelectorHealingProposal
 from apps.scrapers.services import parse_and_validate_yaml
 
 
@@ -227,3 +227,20 @@ class ScrapeBatchSerializer(serializers.ModelSerializer[ScrapeBatch]):
         counts = self._counts(obj)
         unfinished = counts.get("QUEUED", 0) + counts.get("RUNNING", 0)
         return round((obj.total - unfinished) / obj.total * 100)
+
+
+class SelectorHealingProposalSerializer(serializers.ModelSerializer[SelectorHealingProposal]):
+    profile_slug = serializers.CharField(source="profile.slug", read_only=True)
+
+    class Meta:
+        model = SelectorHealingProposal
+        fields = (
+            "id", "profile", "profile_slug", "run", "selector_name", "old_selector",
+            "new_selector", "source", "confidence", "extracted_value", "validation_note",
+            "yaml_diff", "status", "decided_at", "pull_request_url", "created_at",
+        )  # fmt: skip
+        read_only_fields = fields
+
+
+class HealingApproveSerializer(serializers.Serializer[dict[str, Any]]):
+    open_pull_request = serializers.BooleanField(default=False)

@@ -22,7 +22,7 @@ from apps.scrapers.antibot import (
 )
 from apps.scrapers.engines.base import BaseScraper
 from apps.scrapers.exceptions import ScraperFetchError, SelectorNotFoundError
-from apps.scrapers.parsers import extract_offer_from_html
+from apps.scrapers.parsers import DOM_SNAPSHOT_LIMIT, extract_offer_from_html
 from apps.scrapers.schemas import AntiBotConfig, ScrapedOffer, ScraperYamlConfig
 
 
@@ -131,7 +131,7 @@ def render_page(
                             selector_value=confirm_selector or wait_selector,
                             url=url,
                             http_status=http_status,
-                            dom_snippet=page.content()[:3000],
+                            dom_snippet=page.content()[:DOM_SNAPSHOT_LIMIT],
                             screenshot_path=broken_shot,
                         ) from exc
 

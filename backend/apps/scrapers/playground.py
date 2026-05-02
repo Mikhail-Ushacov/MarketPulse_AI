@@ -65,11 +65,14 @@ def _fetch(request: PlaygroundRequest) -> tuple[str, int | None]:
         return page.html, page.http_status
 
     # Redirects stay off: a 302 to an internal address would sidestep the allow-list.
-    with httpx.Client(
-        timeout=request.timeout_seconds,
-        follow_redirects=False,
-        headers={"User-Agent": DEFAULT_USER_AGENT},
-    ) as client, client.stream("GET", request.url) as response:
+    with (
+        httpx.Client(
+            timeout=request.timeout_seconds,
+            follow_redirects=False,
+            headers={"User-Agent": DEFAULT_USER_AGENT},
+        ) as client,
+        client.stream("GET", request.url) as response,
+    ):
         chunks: list[bytes] = []
         size = 0
         for chunk in response.iter_bytes():

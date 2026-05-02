@@ -99,6 +99,13 @@ def sync_yaml_configs_from_disk(configs_dir: Path | None = None) -> list[Scraper
     return synced
 
 
+def _queue_selector_fix(run_id: str, selector_name: str, selector_value: str) -> None:
+    # Imported here because scrapers.tasks imports this module.
+    from apps.scrapers.tasks import propose_selector_fix_task
+
+    propose_selector_fix_task(run_id, selector_name, selector_value)
+
+
 def _save_dom_snippet(html: str, media_root: Path) -> str:
     snippets_dir = media_root / "dom_snippets"
     snippets_dir.mkdir(parents=True, exist_ok=True)
@@ -271,8 +278,11 @@ def execute_listing_scrape(
                 str(run.id),
                 exc.selector_name,
                 exc.selector_value,
-                exc.dom_snippet,
+                exc.dom_snippet[:3000],
             )
+        )
+        transaction.on_commit(
+            partial(_queue_selector_fix, str(run.id), exc.selector_name, exc.selector_value)
         )
 
     except (ScraperFetchError, InvalidScraperConfigError, ValueError) as exc:

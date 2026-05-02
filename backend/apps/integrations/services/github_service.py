@@ -238,3 +238,56 @@ def push_scraper_yaml_to_github(profile: ScraperProfile) -> dict[str, Any]:
         latency_ms=latency,
     )
     return {"path": repo_path, "commit_sha": commit_sha, "html_url": html_url}
+
+
+def open_selector_fix_pull_request(profile: ScraperProfile, proposal: Any) -> str:
+    """Push the healed YAML to a new branch and open a pull request. Returns its URL.
+
+    WHY: A selector change alters what we monitor, so it goes through review instead of
+    landing on the default branch directly.
+    ЧОМУ: Зміна селектора впливає на моніторинг, тому вона йде через рев'ю, а не напряму в main.
+    """
+    token, repo = _require_github_config()
+    repo_path = (profile.yaml_path or f"configs/scrapers/{profile.slug}.yaml").lstrip("/")
+    branch = f"scraperops/heal-{profile.slug}-{proposal.selector_name}-{str(proposal.pk)[:8]}"
+    api = f"{_GITHUB_API_BASE}/repos/{repo}"
+
+    with httpx.Client(timeout=20.0, headers=_github_headers(token)) as client:
+        repo_info = client.get(api)
+        repo_info.raise_for_status()
+        default_branch = repo_info.json()["default_branch"]
+        head = client.get(f"{api}/git/ref/heads/{default_branch}")
+        head.raise_for_status()
+        ref = client.post(
+            f"{api}/git/refs",
+            json={"ref": f"refs/heads/{branch}", "sha": head.json()["object"]["sha"]},
+        )
+        existing = client.get(f"{api}/contents/{repo_path}", params={"ref": default_branch})
+        payload: dict[str, Any] = {
+            "message": f"fix(scrapers): repair {proposal.selector_name} for {profile.slug}",
+            "content": base64.b64encode(profile.config_yaml.encode("utf-8")).decode("ascii"),
+            "branch": branch,
+        }
+        if existing.status_code == 200:
+            payload["sha"] = existing.json()["sha"]
+        put = client.put(f"{api}/contents/{repo_path}", json=payload)
+        pr = client.post(
+            f"{api}/pulls",
+            json={
+                "title": f"Repair `{proposal.selector_name}` selector for {profile.slug}",
+                "head": branch,
+                "base": default_branch,
+                "body": (
+                    f"Proposed by {proposal.source.lower()} after a selector stopped matching.\n\n"
+                    f"```diff\n{proposal.yaml_diff}\n```\n"
+                    f"Extracted value on the saved page: `{proposal.extracted_value}`."
+                ),
+            },
+        )
+    for step, resp in (("branch", ref), ("commit", put), ("pull request", pr)):
+        if resp.status_code >= 400:
+            raise IntegrationDeliveryError(
+                f"GitHub {step} failed ({resp.status_code}): {resp.text[:300]}",
+                http_status=resp.status_code,
+            )
+    return str(pr.json()["html_url"])
