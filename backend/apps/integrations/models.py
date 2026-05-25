@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import secrets
+from datetime import datetime
 
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from apps.common.models import UUIDTimestampedModel
 
@@ -20,6 +22,9 @@ class WebhookEndpoint(UUIDTimestampedModel):
     name = models.CharField(max_length=120)
     target_url = models.URLField(max_length=500)
     secret_key = models.CharField(max_length=128, default=_generate_webhook_secret)
+    # Kept for a grace period after rotation so receivers can switch secrets without downtime.
+    previous_secret_key = models.CharField(max_length=128, blank=True)
+    previous_secret_expires_at = models.DateTimeField(null=True, blank=True)
     subscribed_events = models.JSONField(default=list)
     is_active = models.BooleanField(default=True, db_index=True)
 
@@ -28,6 +33,18 @@ class WebhookEndpoint(UUIDTimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.name} -> {self.target_url}"
+
+    def active_secrets(self, now: datetime | None = None) -> list[str]:
+        """Current secret first, then the previous one while its grace period lasts."""
+        secrets_in_use = [self.secret_key]
+        now = now or timezone.now()
+        if (
+            self.previous_secret_key
+            and self.previous_secret_expires_at
+            and self.previous_secret_expires_at > now
+        ):
+            secrets_in_use.append(self.previous_secret_key)
+        return secrets_in_use
 
 
 class IntegrationDeliveryLog(UUIDTimestampedModel):
@@ -40,6 +57,8 @@ class IntegrationDeliveryLog(UUIDTimestampedModel):
         NOTION = "NOTION", "Notion Digest"
         WEBHOOK = "WEBHOOK", "Signed Webhook"
         TELEGRAM = "TELEGRAM", "Telegram Alert"
+        DISCORD = "DISCORD", "Discord Embed"
+        EMAIL = "EMAIL", "Email Digest"
 
     class Status(models.TextChoices):
         DELIVERED = "DELIVERED", "Delivered"

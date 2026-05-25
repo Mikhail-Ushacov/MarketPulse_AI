@@ -62,3 +62,12 @@ class NotionDigestResultSerializer(serializers.Serializer[dict[str, Any]]):
     page_id = serializers.CharField()
     page_url = serializers.CharField()
     incidents_included = serializers.IntegerField()
+
+
+class SecretRotationSerializer(serializers.Serializer[dict[str, Any]]):
+    grace_hours = serializers.IntegerField(min_value=0, max_value=168, default=24)
+
+
+class SecretRotationResultSerializer(serializers.Serializer[dict[str, Any]]):
+    secret_key = serializers.CharField()
+    previous_secret_expires_at = serializers.DateTimeField()

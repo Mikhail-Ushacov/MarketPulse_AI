@@ -6,6 +6,9 @@ from apps.bot_api.views import (
     BotIncidentsListView,
     BotIncidentTransitionView,
     BotLinkAccountView,
+    BotPendingChangesView,
+    BotPriceDecisionView,
+    BotPriceView,
     BotScrapeBySkuView,
     BotSummaryView,
 )
@@ -20,6 +23,13 @@ urlpatterns = [
         "incidents/<uuid:pk>/",
         BotIncidentTransitionView.as_view(),
         name="bot-incident-transition",
+    ),
+    path("price/<str:sku>/", BotPriceView.as_view(), name="bot-price"),
+    path("repricing/", BotPendingChangesView.as_view(), name="bot-repricing"),
+    path(
+        "repricing/<uuid:change_id>/decide/",
+        BotPriceDecisionView.as_view(),
+        name="bot-repricing-decide",
     ),
     path("listings/<str:sku>/scrape/", BotScrapeBySkuView.as_view(), name="bot-scrape-sku"),
 ]

@@ -76,7 +76,7 @@ def propose_price_change(
     new_price = _money(new_price)
     if new_price <= 0:
         raise MarginFloorError("Price must be positive.")
-    return PriceChangeLog.objects.create(
+    change = PriceChangeLog.objects.create(
         product=product,
         incident=incident,
         rule=rule,
@@ -86,6 +86,14 @@ def propose_price_change(
         reason=reason[:300],
         requested_by=actor,
     )
+    transaction.on_commit(partial(_notify_pending, change.pk))
+    return change
+
+
+def _notify_pending(change_id: UUID) -> None:
+    from apps.integrations.tasks import notify_price_change_pending_task
+
+    notify_price_change_pending_task(str(change_id))
 
 
 @transaction.atomic

@@ -97,3 +97,25 @@ class MarketPulseBotClient:
             json_body={"telegram_chat_id": chat_id},
         )
         return data
+
+    async def get_price(self, *, sku: str, chat_id: int) -> dict[str, Any]:
+        data: dict[str, Any] = await self._request(
+            "GET", f"/price/{sku}/", params={"telegram_chat_id": chat_id}
+        )
+        return data
+
+    async def list_pending_changes(self, chat_id: int) -> list[dict[str, Any]]:
+        data: list[dict[str, Any]] = await self._request(
+            "GET", "/repricing/", params={"telegram_chat_id": chat_id}
+        )
+        return data
+
+    async def decide_price_change(
+        self, *, change_id: str, chat_id: int, decision: str
+    ) -> dict[str, Any]:
+        data: dict[str, Any] = await self._request(
+            "POST",
+            f"/repricing/{change_id}/decide/",
+            json_body={"telegram_chat_id": chat_id, "decision": decision},
+        )
+        return data

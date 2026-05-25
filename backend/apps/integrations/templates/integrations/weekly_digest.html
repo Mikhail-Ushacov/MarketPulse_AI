@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<body style="margin:0;padding:24px;background:#f4f4f5;font-family:Segoe UI,Arial,sans-serif;color:#18181b">
+  <table role="presentation" width="100%" style="max-width:600px;margin:auto;background:#fff;border:1px solid #e4e4e7;border-radius:8px">
+    <tr><td style="padding:24px">
+      <h1 style="margin:0 0 4px;font-size:18px">MarketPulse weekly digest</h1>
+      <p style="margin:0 0 20px;color:#71717a;font-size:13px">{{ since|date:"j M" }} – {{ until|date:"j M Y" }}</p>
+
+      <table role="presentation" width="100%" style="border-collapse:collapse;font-size:14px">
+        <tr><td style="padding:6px 0">Price changes applied</td><td align="right"><b>{{ applied_changes }}</b></td></tr>
+        <tr><td style="padding:6px 0">Awaiting approval</td><td align="right"><b>{{ pending_changes }}</b></td></tr>
+        <tr><td style="padding:6px 0">New incidents</td><td align="right"><b>{{ new_incidents }}</b></td></tr>
+        <tr><td style="padding:6px 0">Still open</td><td align="right"><b>{{ open_incidents }}</b></td></tr>
+        {% if market_index %}<tr><td style="padding:6px 0">Market price index (100 = market median)</td><td align="right"><b>{{ market_index }}</b></td></tr>{% endif %}
+      </table>
+
+      {% if top_incidents %}
+      <h2 style="margin:24px 0 8px;font-size:14px">Needs attention</h2>
+      <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
+        {% for incident in top_incidents %}
+        <li><b>{{ incident.severity }}</b> · {{ incident.listing.product.sku }} — {{ incident.title }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <p style="margin:24px 0 0;color:#a1a1aa;font-size:12px">You receive this because the email digest is enabled in your notification settings.</p>
+    </td></tr>
+  </table>
+</body>
+</html>

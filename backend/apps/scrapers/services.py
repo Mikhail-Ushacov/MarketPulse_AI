@@ -6,6 +6,7 @@ import hashlib
 import logging
 import time
 import uuid
+from decimal import Decimal
 from functools import partial
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from django.utils import timezone
 from PIL import UnidentifiedImageError
 from pydantic import ValidationError
 
+from apps.catalog.matching import suggest_matches
 from apps.catalog.models import Competitor, CompetitorListing, PriceSnapshot, Product
 from apps.crm.services import (
     create_layout_drift_incident,
@@ -349,11 +351,11 @@ def execute_discovery_scrape(
         )
 
         with transaction.atomic():
+            unmatched: list[tuple[str, str, Decimal | None]] = []
             for item in discovered:
-                if not item.sku:
-                    continue
-                product = Product.objects.filter(sku=item.sku).first()
+                product = Product.objects.filter(sku=item.sku).first() if item.sku else None
                 if product is None:
+                    unmatched.append((item.title, item.url, item.price))
                     continue
                 CompetitorListing.objects.get_or_create(
                     product=product,
@@ -365,6 +367,7 @@ def execute_discovery_scrape(
                         "last_price": item.price,
                     },
                 )
+            suggest_matches(profile.competitor, fallback_profile, unmatched)
 
         run.status = ScrapeRun.Status.SUCCESS
         run.items_scraped = len(discovered)

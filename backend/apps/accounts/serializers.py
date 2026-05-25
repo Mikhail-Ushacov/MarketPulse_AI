@@ -10,7 +10,13 @@ from rest_framework import serializers
 from rest_framework_simplejwt.serializers import AuthUser, TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import Token
 
-from apps.accounts.models import ApiScope, ServiceApiKey, TelegramLinkToken, User
+from apps.accounts.models import (
+    ApiScope,
+    NotificationPreference,
+    ServiceApiKey,
+    TelegramLinkToken,
+    User,
+)
 
 
 class UserProfileSerializer(serializers.ModelSerializer[User]):
@@ -129,3 +135,9 @@ class ServiceApiKeyCreatedSerializer(ServiceApiKeySerializer):
 
     class Meta(ServiceApiKeySerializer.Meta):
         fields = (*ServiceApiKeySerializer.Meta.fields, "token")
+
+
+class NotificationPreferenceSerializer(serializers.ModelSerializer[NotificationPreference]):
+    class Meta:
+        model = NotificationPreference
+        fields = ("channel", "min_severity", "enabled")

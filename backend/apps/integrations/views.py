@@ -9,17 +9,20 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.audit import record_audit
 from apps.common.permissions import IsAdminRole
 from apps.integrations.models import IntegrationDeliveryLog, WebhookEndpoint
 from apps.integrations.serializers import (
     GoogleSheetsExportResultSerializer,
     IntegrationDeliveryLogSerializer,
     NotionDigestResultSerializer,
+    SecretRotationResultSerializer,
+    SecretRotationSerializer,
     WebhookEndpointSerializer,
 )
 from apps.integrations.services.google_sheets_service import export_price_matrix_to_sheets
 from apps.integrations.services.notion_service import publish_market_digest_to_notion
-from apps.integrations.services.webhook_service import deliver_to_endpoint
+from apps.integrations.services.webhook_service import deliver_to_endpoint, rotate_endpoint_secret
 
 
 class WebhookEndpointViewSet(viewsets.ModelViewSet[WebhookEndpoint]):
@@ -28,6 +31,23 @@ class WebhookEndpointViewSet(viewsets.ModelViewSet[WebhookEndpoint]):
     queryset = WebhookEndpoint.objects.all()
     serializer_class = WebhookEndpointSerializer
     permission_classes = (IsAdminRole,)
+
+    @extend_schema(request=SecretRotationSerializer, responses=SecretRotationResultSerializer)
+    @action(detail=True, methods=["post"], url_path="rotate-secret")
+    def rotate_secret(self, request: Request, pk: str | None = None) -> Response:
+        options = SecretRotationSerializer(data=request.data)
+        options.is_valid(raise_exception=True)
+        endpoint = self.get_object()
+        new_secret = rotate_endpoint_secret(
+            endpoint, grace_hours=options.validated_data["grace_hours"]
+        )
+        record_audit("webhook.secret_rotated", request=request, target=endpoint)
+        return Response(
+            {
+                "secret_key": new_secret,
+                "previous_secret_expires_at": endpoint.previous_secret_expires_at,
+            }
+        )
 
     @extend_schema(request=None, responses={200: IntegrationDeliveryLogSerializer})
     @action(detail=True, methods=["post"], url_path="test-ping")

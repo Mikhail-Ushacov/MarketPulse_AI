@@ -137,3 +137,89 @@ class PriceSnapshot(UUIDTimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.listing.product.sku}: {self.price} @ {self.scraped_at:%Y-%m-%d %H:%M}"
+
+
+class ImportJob(UUIDTimestampedModel):
+    """Two-phase bulk product upload: validate into a preview first, write only on commit."""
+
+    class Status(models.TextChoices):
+        PREVIEW = "PREVIEW", "Awaiting confirmation"
+        COMMITTED = "COMMITTED", "Committed"
+
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PREVIEW, db_index=True
+    )
+    filename = models.CharField(max_length=200)
+    total_rows = models.PositiveIntegerField(default=0)
+    valid_rows = models.JSONField(default=list)
+    errors = models.JSONField(default=list)
+    to_create = models.PositiveIntegerField(default=0)
+    to_update = models.PositiveIntegerField(default=0)
+    created_count = models.PositiveIntegerField(default=0)
+    updated_count = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    committed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"{self.filename} ({self.status})"
+
+
+class MatchSuggestion(UUIDTimestampedModel):
+    """A discovered competitor product that probably corresponds to one of our SKUs."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Awaiting review"
+        CONFIRMED = "CONFIRMED", "Confirmed"
+        REJECTED = "REJECTED", "Not a match"
+
+    competitor = models.ForeignKey(
+        Competitor, on_delete=models.CASCADE, related_name="match_suggestions"
+    )
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="match_suggestions")
+    scraper_profile = models.ForeignKey(
+        "scrapers.ScraperProfile", on_delete=models.CASCADE, related_name="+"
+    )
+    scraped_title = models.CharField(max_length=300)
+    url = models.URLField(max_length=500)
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    confidence = models.FloatField()
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True
+    )
+
+    class Meta:
+        ordering = ("-confidence",)
+        constraints = (
+            models.UniqueConstraint(fields=("competitor", "url"), name="uq_match_competitor_url"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.scraped_title} ~ {self.product_id} ({self.confidence:.0f})"
+
+
+class PriceDailyAggregate(models.Model):
+    """One row per listing and day, kept after raw snapshots are pruned."""
+
+    listing = models.ForeignKey(
+        CompetitorListing, on_delete=models.CASCADE, related_name="daily_aggregates"
+    )
+    day = models.DateField()
+    min_price = models.DecimalField(max_digits=12, decimal_places=2)
+    max_price = models.DecimalField(max_digits=12, decimal_places=2)
+    avg_price = models.DecimalField(max_digits=12, decimal_places=2)
+    close_price = models.DecimalField(max_digits=12, decimal_places=2)
+    samples = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ("-day",)
+        constraints = (
+            models.UniqueConstraint(fields=("listing", "day"), name="uq_daily_listing_day"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.listing_id} {self.day}"

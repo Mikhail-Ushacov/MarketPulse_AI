@@ -5,11 +5,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import secrets
 import time
 import uuid
+from datetime import timedelta
 from typing import Any
 
 import httpx
+from django.utils import timezone
 
 from apps.integrations.models import IntegrationDeliveryLog, WebhookEndpoint
 from apps.integrations.services.common import log_delivery
@@ -20,6 +23,19 @@ def sign_webhook_payload(secret: str, timestamp: str, body_bytes: bytes) -> str:
     signed_content = f"{timestamp}.".encode() + body_bytes
     digest = hmac.new(secret.encode("utf-8"), signed_content, hashlib.sha256).hexdigest()
     return f"sha256={digest}"
+
+
+def rotate_endpoint_secret(endpoint: WebhookEndpoint, *, grace_hours: int = 24) -> str:
+    """Issue a new secret; the old one keeps signing alongside it until the grace ends."""
+    endpoint.previous_secret_key = endpoint.secret_key
+    endpoint.previous_secret_expires_at = timezone.now() + timedelta(hours=grace_hours)
+    endpoint.secret_key = secrets.token_hex(24)
+    endpoint.save(
+        update_fields=[
+            "secret_key", "previous_secret_key", "previous_secret_expires_at", "updated_at"
+        ]
+    )  # fmt: skip
+    return endpoint.secret_key
 
 
 def deliver_to_endpoint(
@@ -39,7 +55,12 @@ def deliver_to_endpoint(
     }
     body_bytes = json.dumps(envelope, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     timestamp = str(int(time.time()))
-    signature = sign_webhook_payload(endpoint.secret_key, timestamp, body_bytes)
+    # WHY: During a rotation grace period we sign with both secrets, so a receiver that
+    # has only switched one of them keeps verifying. ЧОМУ: під час ротації підписуємо обома
+    # секретами, щоб отримувач не втратив верифікацію до оновлення свого ключа.
+    signature = ",".join(
+        sign_webhook_payload(secret, timestamp, body_bytes) for secret in endpoint.active_secrets()
+    )
 
     headers = {
         "Content-Type": "application/json",

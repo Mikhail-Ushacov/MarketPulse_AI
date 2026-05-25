@@ -12,6 +12,19 @@ from bot.api_client import BotApiError, MarketPulseBotClient
 
 router = Router(name="marketpulse_commands")
 
+_BLOCKS = "▁▂▃▄▅▆▇█"
+
+
+def sparkline(values: list[float]) -> str:
+    """Render a series as block characters; a flat series draws as a flat line."""
+    if not values:
+        return ""
+    low, high = min(values), max(values)
+    if high == low:
+        return _BLOCKS[0] * len(values)
+    step = (high - low) / (len(_BLOCKS) - 1)
+    return "".join(_BLOCKS[round((v - low) / step)] for v in values)
+
 
 @router.message(CommandStart())
 async def handle_start(message: Message) -> None:
@@ -22,7 +35,9 @@ async def handle_start(message: Message) -> None:
         "<b>Commands:</b>\n"
         "/status — Open incidents & scraper health\n"
         "/incidents — Triage open CRM incidents\n"
-        "/check &lt;SKU&gt; — Enqueue immediate scrape"
+        "/check &lt;SKU&gt; — Enqueue immediate scrape\n"
+        "/price &lt;SKU&gt; — Prices, margin and 14-day trend\n"
+        "/repricing — Price changes awaiting approval"
     )
 
 
@@ -158,3 +173,87 @@ async def handle_check(
         )
     except BotApiError as exc:
         await message.answer(f"Error: {html.escape(exc.detail)}")
+
+
+@router.message(Command("price"))
+async def handle_price(
+    message: Message,
+    command: CommandObject,
+    api_client: MarketPulseBotClient,
+) -> None:
+    if not command.args:
+        await message.answer("Usage: <code>/price KB-K2-PRO</code>")
+        return
+    try:
+        data = await api_client.get_price(sku=command.args.strip(), chat_id=message.chat.id)
+    except BotApiError as exc:
+        await message.answer(f"Error: {html.escape(exc.detail)}")
+        return
+
+    currency = html.escape(str(data["currency"]))
+    rows = []
+    for c in data["competitors"]:
+        price = f"{c['price']} {currency}" if c["price"] else "no data"
+        stock = "" if c["in_stock"] in (None, True) else " (out of stock)"
+        rows.append(f"• {html.escape(str(c['name']))}: {price}{stock}")
+    history = [float(v) for v in data["history"]]
+    trend = f"\n\n14-day lowest: <code>{sparkline(history)}</code>" if len(history) > 1 else ""
+    await message.answer(
+        f"<b>{html.escape(str(data['sku']))}</b> {html.escape(str(data['title']))}\n"
+        f"Our price: <b>{data['our_price']} {currency}</b> "
+        f"(margin {data['margin_pct']}%, floor {data['min_safe_price']})\n\n"
+        + ("\n".join(rows) or "No competitor listings.")
+        + trend
+    )
+
+
+@router.message(Command("repricing"))
+async def handle_repricing(message: Message, api_client: MarketPulseBotClient) -> None:
+    try:
+        items = await api_client.list_pending_changes(message.chat.id)
+    except BotApiError as exc:
+        await message.answer(f"Error: {html.escape(exc.detail)}")
+        return
+    if not items:
+        await message.answer("No price changes are waiting for approval.")
+        return
+    for item in items:
+        keyboard = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="Approve", callback_data=f"pc:a:{item['id']}"),
+                    InlineKeyboardButton(text="Reject", callback_data=f"pc:r:{item['id']}"),
+                ]
+            ]
+        )
+        await message.answer(
+            f"<code>{html.escape(str(item['sku']))}</code>: "
+            f"{item['old_price']} → <b>{item['new_price']}</b> "
+            f"({html.escape(str(item['source']))})",
+            reply_markup=keyboard,
+        )
+
+
+@router.callback_query(F.data.startswith("pc:"))
+async def handle_price_change_callback(
+    callback: CallbackQuery,
+    api_client: MarketPulseBotClient,
+) -> None:
+    if callback.data is None or callback.message is None:
+        return
+    try:
+        _, action, change_id = callback.data.split(":", maxsplit=2)
+    except ValueError:
+        await callback.answer("Invalid callback payload.")
+        return
+    decision = "approve" if action == "a" else "reject"
+    try:
+        result = await api_client.decide_price_change(
+            change_id=change_id, chat_id=callback.message.chat.id, decision=decision
+        )
+    except BotApiError as exc:
+        await callback.answer(exc.detail[:180], show_alert=True)
+        return
+    await callback.answer(f"Price change {result['status'].lower()}")
+    if isinstance(callback.message, Message):
+        await callback.message.edit_reply_markup(reply_markup=None)

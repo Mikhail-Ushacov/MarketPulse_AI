@@ -214,6 +214,19 @@ NOTION_TOKEN = os.environ.get("NOTION_TOKEN", "")
 NOTION_DATABASE_ID = os.environ.get("NOTION_DATABASE_ID", "")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_DEFAULT_CHAT_ID = os.environ.get("TELEGRAM_DEFAULT_CHAT_ID", "")
+# Django 6.1 replaces the EMAIL_* settings with MAILERS. Mailpit listens on 1025 locally.
+_MAILER: dict[str, object] = {
+    "BACKEND": os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+}
+if os.environ.get("EMAIL_HOST"):
+    _MAILER["OPTIONS"] = {
+        "host": os.environ["EMAIL_HOST"],
+        "port": int(os.environ.get("EMAIL_PORT", "1025")),
+    }
+MAILERS = {"default": _MAILER}
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "MarketPulse <noreply@marketpulse.local>")
+DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
+DISCORD_MIN_SEVERITY = os.environ.get("DISCORD_MIN_SEVERITY", "MEDIUM")
 
 LOGGING = {
     "version": 1,

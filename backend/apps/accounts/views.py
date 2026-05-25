@@ -17,10 +17,11 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from apps.accounts.models import ServiceApiKey, TelegramLinkToken, User
+from apps.accounts.models import NotificationPreference, ServiceApiKey, TelegramLinkToken, User
 from apps.accounts.serializers import (
     CustomTokenObtainPairSerializer,
     LogoutSerializer,
+    NotificationPreferenceSerializer,
     ServiceApiKeyCreatedSerializer,
     ServiceApiKeySerializer,
     TelegramLinkTokenSerializer,
@@ -72,6 +73,42 @@ class MeView(APIView):
     def get(self, request: Request) -> Response:
         user = cast(User, request.user)
         return Response(UserProfileSerializer(user).data)
+
+
+class NotificationPreferencesView(APIView):
+    """Read and replace the caller's alert preferences, one row per channel."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(responses=NotificationPreferenceSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        return Response(NotificationPreferenceSerializer(_preferences_for(request), many=True).data)
+
+    @extend_schema(
+        request=NotificationPreferenceSerializer(many=True),
+        responses=NotificationPreferenceSerializer(many=True),
+    )
+    def put(self, request: Request) -> Response:
+        serializer = NotificationPreferenceSerializer(data=request.data, many=True)
+        serializer.is_valid(raise_exception=True)
+        user = cast(User, request.user)
+        for row in serializer.validated_data:
+            NotificationPreference.objects.update_or_create(
+                user=user,
+                channel=row["channel"],
+                defaults={"min_severity": row["min_severity"], "enabled": row["enabled"]},
+            )
+        return Response(NotificationPreferenceSerializer(_preferences_for(request), many=True).data)
+
+
+def _preferences_for(request: Request) -> list[NotificationPreference]:
+    """Existing rows, with defaults filled in for channels never configured."""
+    user = cast(User, request.user)
+    stored = {p.channel: p for p in NotificationPreference.objects.filter(user=user)}
+    return [
+        stored.get(channel) or NotificationPreference(user=user, channel=channel)
+        for channel in NotificationPreference.Channel.values
+    ]
 
 
 class UserDirectoryView(generics.ListAPIView[User]):

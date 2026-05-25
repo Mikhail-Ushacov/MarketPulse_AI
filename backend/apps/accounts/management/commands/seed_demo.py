@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.catalog.models import CompetitorListing, PriceSnapshot, Product
-from apps.crm.models import IncidentNote, PriceIncident
+from apps.crm.models import IncidentNote, PriceChangeLog, PriceIncident, RepricingRule
 from apps.integrations.models import WebhookEndpoint
 from apps.sandbox.models import SandboxProduct, Shop
 from apps.scrapers.models import ScraperProfile
@@ -432,6 +432,8 @@ class Command(BaseCommand):
                     our_price_at_trigger=oos_listing.product.our_price,
                 )
 
+        self._seed_repricing(op_user)
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seed complete: profiles={len(profiles)}, "
@@ -441,6 +443,27 @@ class Command(BaseCommand):
                 f"snapshots_created={created_snapshots}"
             )
         )
+
+    @staticmethod
+    def _seed_repricing(operator: User) -> None:
+        RepricingRule.objects.get_or_create(
+            name="Undercut the cheapest by 1%",
+            defaults={"strategy": RepricingRule.Strategy.BEAT_LOWEST_PCT, "value": Decimal("1")},
+        )
+        RepricingRule.objects.get_or_create(
+            name="Peripherals: match the market",
+            defaults={"strategy": RepricingRule.Strategy.MATCH_LOWEST, "category": "Peripherals"},
+        )
+        product = Product.objects.filter(sku="MN-U2723-03").first()
+        if product and not PriceChangeLog.objects.exists():
+            PriceChangeLog.objects.create(
+                product=product,
+                old_price=product.our_price,
+                new_price=Decimal("23490.00"),
+                source=PriceChangeLog.Source.AI,
+                reason="Match the Demoshop price after the drop",
+                requested_by=operator,
+            )
 
     @staticmethod
     def _create_history(

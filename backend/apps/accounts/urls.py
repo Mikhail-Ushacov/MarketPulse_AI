@@ -7,6 +7,7 @@ from apps.accounts.views import (
     CustomTokenObtainPairView,
     LogoutView,
     MeView,
+    NotificationPreferencesView,
     ServiceApiKeyViewSet,
     TelegramLinkCreateView,
     UserDirectoryView,
@@ -22,6 +23,7 @@ urlpatterns = [
     path("token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("me/", MeView.as_view(), name="auth-me"),
+    path("notifications/", NotificationPreferencesView.as_view(), name="notification-prefs"),
     path("users/", UserDirectoryView.as_view(), name="user-directory"),
     path("telegram-link/", TelegramLinkCreateView.as_view(), name="telegram-link-create"),
 ]

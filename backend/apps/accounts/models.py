@@ -151,3 +151,39 @@ class ServiceApiKey(UUIDTimestampedModel):
 
     def has_scopes(self, required: Iterable[str]) -> bool:
         return set(required).issubset(self.scopes)
+
+
+class NotificationPreference(UUIDTimestampedModel):
+    """Which alerts a user wants on a channel: nothing below `min_severity` is sent."""
+
+    class Channel(models.TextChoices):
+        TELEGRAM = "TELEGRAM", "Telegram"
+        EMAIL = "EMAIL", "Email digest"
+
+    class Severity(models.TextChoices):
+        LOW = "LOW", "Low"
+        MEDIUM = "MEDIUM", "Medium"
+        HIGH = "HIGH", "High"
+        CRITICAL = "CRITICAL", "Critical"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notification_prefs")
+    channel = models.CharField(max_length=10, choices=Channel.choices)
+    min_severity = models.CharField(max_length=10, choices=Severity.choices, default=Severity.LOW)
+    enabled = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("user", "channel"), name="uq_notification_user_channel"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.channel}>={self.min_severity}"
+
+
+SEVERITY_ORDER = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+
+
+def severity_at_least(severity: str, minimum: str) -> bool:
+    return SEVERITY_ORDER.index(severity) >= SEVERITY_ORDER.index(minimum)

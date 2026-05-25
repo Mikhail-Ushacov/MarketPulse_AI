@@ -5,11 +5,17 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
-from huey.contrib.djhuey import db_task
+from huey import crontab
+from huey.contrib.djhuey import db_periodic_task, db_task
 
-from apps.crm.models import PriceIncident
+from apps.crm.models import PriceChangeLog, PriceIncident
+from apps.integrations.services.digest_service import send_weekly_digest
+from apps.integrations.services.discord_service import send_incident_discord_alert
 from apps.integrations.services.github_service import open_or_update_scraper_issue
-from apps.integrations.services.telegram_notifier import send_incident_telegram_alerts
+from apps.integrations.services.telegram_notifier import (
+    send_incident_telegram_alerts,
+    send_price_change_approval,
+)
 from apps.integrations.services.webhook_service import dispatch_webhook_event
 from apps.scrapers.models import ScrapeRun
 
@@ -51,6 +57,7 @@ def dispatch_incident_notifications_task(incident_id: str) -> None:
     }
     dispatch_webhook_event(event_name, payload)
     send_incident_telegram_alerts(incident)
+    send_incident_discord_alert(incident)
 
 
 @db_task(retries=1, retry_delay=20)
@@ -73,3 +80,17 @@ def dispatch_github_scraperops_task(
         selector_value=selector_value,
         dom_snippet=dom_snippet,
     )
+
+
+@db_task(retries=1, retry_delay=15)
+def notify_price_change_pending_task(change_id: str) -> None:
+    """Send the approve/reject prompt for a freshly proposed price change."""
+    change = PriceChangeLog.objects.select_related("product").get(id=change_id)
+    if change.status == PriceChangeLog.Status.PENDING_APPROVAL:
+        send_price_change_approval(change)
+
+
+@db_periodic_task(crontab(day_of_week="1", hour="8", minute="0"))
+def weekly_digest_task() -> int:
+    """Monday 08:00 server time."""
+    return send_weekly_digest()
