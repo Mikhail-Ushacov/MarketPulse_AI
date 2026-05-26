@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from apps.accounts.models import User
 from apps.common.audit import record_audit
+from apps.common.idempotency import idempotent
 from apps.common.permissions import IsAdminRole, IsOperatorOrAdmin
 from apps.crm.models import PriceChangeLog, RepricingRule
 from apps.crm.pricing_serializers import (
@@ -56,6 +57,7 @@ class PriceChangeViewSet(
 
     @extend_schema(request=PriceChangeProposeSerializer, responses={201: PriceChangeLogSerializer})
     @action(detail=False, methods=["post"], url_path="propose")
+    @idempotent
     def propose(self, request: Request) -> Response:
         data = PriceChangeProposeSerializer(data=request.data)
         data.is_valid(raise_exception=True)

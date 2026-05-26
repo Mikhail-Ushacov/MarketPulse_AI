@@ -23,6 +23,7 @@ from apps.catalog.serializers import (
     ProductSerializer,
     QuarantineReviewSerializer,
 )
+from apps.common.idempotency import idempotent
 from apps.common.permissions import (
     ApiKeyScopesMixin,
     HasScope,
@@ -102,6 +103,7 @@ class CompetitorListingViewSet(
 
     @extend_schema(request=None, responses={202: EnqueuedScrapeResponseSerializer})
     @action(detail=True, methods=["post"], url_path="scrape-now")
+    @idempotent
     def scrape_now(self, request: Request, pk: str | None = None) -> Response:
         listing = self.get_object()
         run = ScrapeRun.objects.create(
