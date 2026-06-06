@@ -121,3 +121,15 @@ def test_public_status_exposes_uptime_but_no_internals(
 
 def test_public_status_ignores_a_malformed_api_key(client: Any, listing: CompetitorListing) -> None:
     assert client.get(reverse("public-status"), HTTP_X_API_KEY="garbage").status_code == 200
+
+
+def test_heatmap_and_daily_trends_cover_the_recent_window(listing: CompetitorListing) -> None:
+    from apps.ops.metrics import daily_counts, health_heatmap
+
+    now = timezone.now()
+    ScrapeRun.objects.create(profile=listing.scraper_profile, status="SUCCESS")
+    ScrapeRun.objects.create(profile=listing.scraper_profile, status="FAILED")
+
+    (row,) = health_heatmap(now)
+    assert len(row["cells"]) == 24 and row["cells"][-1] == {"runs": 2, "ok": 1}
+    assert daily_counts(now)["runs"][-1] == 2 and len(daily_counts(now)["incidents"]) == 14

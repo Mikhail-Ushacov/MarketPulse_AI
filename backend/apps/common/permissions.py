@@ -13,25 +13,37 @@ from rest_framework.views import APIView
 from apps.accounts.models import ServiceApiKey, User
 
 
+def _is_read_only_viewer(request: Request) -> bool:
+    """True for the demo VIEWER role on safe methods only."""
+    return (
+        isinstance(request.user, User)
+        and request.user.role == User.Role.VIEWER
+        and request.method in SAFE_METHODS
+    )
+
+
 class IsAdminRole(BasePermission):
-    """Allow access strictly to authenticated users with the ADMIN role."""
+    """Allow ADMIN users; the read-only VIEWER role may issue safe requests."""
 
     message = "Admin role is required for this operation."
 
     def has_permission(self, request: Request, view: APIView) -> bool:
-        return isinstance(request.user, User) and request.user.role == User.Role.ADMIN
+        if not isinstance(request.user, User):
+            return False
+        return request.user.role == User.Role.ADMIN or _is_read_only_viewer(request)
 
 
 class IsOperatorOrAdmin(BasePermission):
-    """Allow access to authenticated OPERATOR or ADMIN users."""
+    """Allow OPERATOR and ADMIN users; VIEWER only for safe (read) requests."""
 
     message = "Authenticated operator or admin account is required."
 
     def has_permission(self, request: Request, view: APIView) -> bool:
-        return isinstance(request.user, User) and request.user.role in {
-            User.Role.ADMIN,
-            User.Role.OPERATOR,
-        }
+        if not isinstance(request.user, User):
+            return False
+        return request.user.role in {User.Role.ADMIN, User.Role.OPERATOR} or _is_read_only_viewer(
+            request
+        )
 
 
 class BotServicePermission(BasePermission):

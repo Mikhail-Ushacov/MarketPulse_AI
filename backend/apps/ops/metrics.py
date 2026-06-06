@@ -123,6 +123,53 @@ def deliveries(now: datetime) -> dict[str, Any]:
     return report
 
 
+def health_heatmap(now: datetime, hours: int = 24) -> list[dict[str, Any]]:
+    """Per profile, one cell per hour: runs and how many of them succeeded."""
+    start = now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=hours - 1)
+    rows = (
+        ScrapeRun.objects.filter(created_at__gte=start)
+        .exclude(status__in=_NOT_MEASURED)
+        .values_list("profile__slug", "created_at", "status")[:ROW_LIMIT]
+    )
+    grid: dict[str, list[list[int]]] = {
+        slug: [[0, 0] for _ in range(hours)]
+        for slug in ScraperProfile.objects.order_by("slug").values_list("slug", flat=True)
+    }
+    for slug, created_at, status in rows:
+        index = int((created_at - start).total_seconds() // 3600)
+        if slug in grid and 0 <= index < hours:
+            grid[slug][index][0] += 1
+            grid[slug][index][1] += status in {"SUCCESS", "QUARANTINED"}
+    return [
+        {"profile": slug, "cells": [{"runs": r, "ok": ok} for r, ok in cells]}
+        for slug, cells in grid.items()
+    ]
+
+
+def daily_counts(now: datetime, days: int = 14) -> dict[str, list[int]]:
+    """Sparkline series for the overview cards, oldest day first."""
+    start = (now - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def series(created: Any) -> list[int]:
+        counts = [0] * days
+        for moment in created:
+            index = (moment - start).days
+            if 0 <= index < days:
+                counts[index] += 1
+        return counts
+
+    return {
+        "incidents": series(
+            PriceIncident.objects.filter(created_at__gte=start).values_list("created_at", flat=True)
+        ),
+        "runs": series(
+            ScrapeRun.objects.filter(created_at__gte=start).values_list("created_at", flat=True)[
+                :ROW_LIMIT
+            ]
+        ),
+    }
+
+
 def build_metrics(now: datetime) -> dict[str, Any]:
     open_incidents = {
         row["severity"]: row["n"]
@@ -142,4 +189,6 @@ def build_metrics(now: datetime) -> dict[str, Any]:
             quarantine_state=PriceSnapshot.QuarantineState.PENDING
         ).count(),
         "open_incidents": open_incidents,
+        "heatmap": health_heatmap(now),
+        "trends": daily_counts(now),
     }

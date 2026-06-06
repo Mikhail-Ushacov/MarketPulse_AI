@@ -7,6 +7,7 @@ from typing import Any
 from django.db.models import Count
 from rest_framework import serializers
 
+from apps.catalog.models import Competitor
 from apps.scrapers.exceptions import InvalidScraperConfigError
 from apps.scrapers.models import ScrapeBatch, ScraperProfile, ScrapeRun, SelectorHealingProposal
 from apps.scrapers.services import parse_and_validate_yaml
@@ -35,6 +36,11 @@ class ScraperProfileSerializer(serializers.ModelSerializer[ScraperProfile]):
             "last_synced_to_git_at",
             "updated_at",
         )
+        extra_kwargs = {  # noqa: RUF012
+            "slug": {"required": False},
+            "competitor": {"required": False},
+            "engine": {"required": False},
+        }
         read_only_fields = (
             "id",
             "config_hash",
@@ -52,6 +58,29 @@ class ScraperProfileSerializer(serializers.ModelSerializer[ScraperProfile]):
         except InvalidScraperConfigError as exc:
             raise serializers.ValidationError(str(exc)) from exc
         return value
+
+    def create(self, validated_data: dict[str, Any]) -> ScraperProfile:
+        # WHY: The YAML is the source of truth, so slug, engine, schedule and competitor are
+        # read from it instead of being sent twice and drifting apart.
+        # ЧОМУ: YAML — єдине джерело правди; slug, рушій і конкурент беруться з нього.
+        parsed, digest = parse_and_validate_yaml(validated_data["config_yaml"])
+        competitor, _ = Competitor.objects.get_or_create(
+            slug=parsed.competitor_slug,
+            defaults={
+                "name": parsed.competitor_name or parsed.competitor_slug.capitalize(),
+                "base_url": "http://127.0.0.1:8000",
+            },
+        )
+        return ScraperProfile.objects.create(
+            slug=parsed.slug,
+            competitor=competitor,
+            engine=parsed.engine,
+            config_yaml=validated_data["config_yaml"],
+            config_hash=digest,
+            schedule_cron=parsed.schedule_cron,
+            yaml_path=validated_data.get("yaml_path", ""),
+            is_enabled=validated_data.get("is_enabled", True),
+        )
 
     def update(self, instance: ScraperProfile, validated_data: dict[str, Any]) -> ScraperProfile:
         if "config_yaml" in validated_data:

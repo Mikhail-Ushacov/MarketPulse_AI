@@ -23,6 +23,7 @@ class User(AbstractUser):
     class Role(models.TextChoices):
         ADMIN = "ADMIN", "Admin"
         OPERATOR = "OPERATOR", "Operator"
+        VIEWER = "VIEWER", "Viewer (read-only)"
 
     role = models.CharField(
         max_length=16,

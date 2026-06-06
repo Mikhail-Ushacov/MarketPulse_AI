@@ -5,6 +5,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.accounts.views import (
     CustomTokenObtainPairView,
+    DemoLoginView,
     LogoutView,
     MeView,
     NotificationPreferencesView,
@@ -21,6 +22,7 @@ VIEWSETS = (("api-keys", ServiceApiKeyViewSet, "api-key"),)
 urlpatterns = [
     path("token/", CustomTokenObtainPairView.as_view(), name="token-obtain-pair"),
     path("token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
+    path("demo/", DemoLoginView.as_view(), name="auth-demo"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("me/", MeView.as_view(), name="auth-me"),
     path("notifications/", NotificationPreferencesView.as_view(), name="notification-prefs"),

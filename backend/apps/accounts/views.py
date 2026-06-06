@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import cast
 
+from django.conf import settings
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, mixins, status, viewsets
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
@@ -20,6 +21,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from apps.accounts.models import NotificationPreference, ServiceApiKey, TelegramLinkToken, User
 from apps.accounts.serializers import (
     CustomTokenObtainPairSerializer,
+    DemoStatusSerializer,
     LogoutSerializer,
     NotificationPreferenceSerializer,
     ServiceApiKeyCreatedSerializer,
@@ -29,6 +31,7 @@ from apps.accounts.serializers import (
     UserProfileSerializer,
 )
 from apps.common.audit import record_audit
+from apps.common.exceptions import DomainError
 from apps.common.permissions import IsAdminRole, IsOperatorOrAdmin
 
 
@@ -179,3 +182,44 @@ class ServiceApiKeyViewSet(
             instance.revoked_at = timezone.now()
             instance.save(update_fields=["revoked_at", "updated_at"])
             record_audit("apikey.revoked", request=self.request, target=instance)
+
+
+class DemoDisabledError(DomainError):
+    status_code = 404
+    code = "DEMO_DISABLED"
+    title = "Demo mode is not enabled"
+
+
+class DemoLoginView(APIView):
+    """Sign in as the shared read-only demo user when DEMO_MODE is on."""
+
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "auth"
+
+    @extend_schema(responses={200: DemoStatusSerializer})
+    def get(self, request: Request) -> Response:
+        return Response({"enabled": settings.DEMO_MODE})
+
+    @extend_schema(request=None, responses=TokenPairWithUserSerializer)
+    def post(self, request: Request) -> Response:
+        if not settings.DEMO_MODE:
+            raise DemoDisabledError
+        user, created = User.objects.get_or_create(
+            username="demo",
+            defaults={"role": User.Role.VIEWER, "email": "demo@marketpulse.local"},
+        )
+        if created:
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
+        refresh = RefreshToken.for_user(user)
+        refresh["role"] = user.role
+        refresh["username"] = user.username
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": UserProfileSerializer(user).data,
+            }
+        )

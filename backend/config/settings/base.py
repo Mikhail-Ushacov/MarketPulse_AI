@@ -200,6 +200,8 @@ SPECTACULAR_SETTINGS = {
 # External service credentials (validated strictly on use; never simulated)
 BOT_SERVICE_TOKEN = os.environ.get("BOT_SERVICE_TOKEN", "")
 METRICS_TOKEN = os.environ.get("METRICS_TOKEN", "")
+# Public read-only demo login (portfolio deployments). Off by default.
+DEMO_MODE = _env_bool("DEMO_MODE", default=False)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")

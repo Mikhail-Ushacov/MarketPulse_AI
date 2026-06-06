@@ -141,3 +141,7 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer[NotificationP
     class Meta:
         model = NotificationPreference
         fields = ("channel", "min_severity", "enabled")
+
+
+class DemoStatusSerializer(serializers.Serializer[dict[str, Any]]):
+    enabled = serializers.BooleanField()

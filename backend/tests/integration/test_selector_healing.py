@@ -112,3 +112,20 @@ def test_operator_cannot_approve(
     api_client.force_authenticate(operator_user)
     assert api_client.post(f"/api/v1/scrapers/healing/{proposal.pk}/approve/").status_code == 403
     assert SelectorHealingProposal.objects.get(pk=proposal.pk).status == "PENDING"
+
+
+def test_profile_is_created_from_yaml_alone(api_client: APIClient, admin_user: User) -> None:
+    api_client.force_authenticate(admin_user)
+    config = (
+        "slug: from-api\ncompetitor_slug: new-shop\ncompetitor_name: New Shop\n"
+        "engine: HTTPX_BS4\nselectors:\n  price: .p\n  stock: .s\n"
+    )
+    res = api_client.post("/api/v1/scrapers/profiles/", {"config_yaml": config}, format="json")
+    assert res.status_code == 201
+    assert (res.data["slug"], res.data["engine"], res.data["competitor_name"]) == (
+        "from-api",
+        "HTTPX_BS4",
+        "New Shop",
+    )
+    bad = api_client.post("/api/v1/scrapers/profiles/", {"config_yaml": "slug: x"}, format="json")
+    assert bad.status_code == 400
