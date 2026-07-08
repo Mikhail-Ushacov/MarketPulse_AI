@@ -107,3 +107,112 @@ export function extractApiErrorMessage(error: unknown, fallback = "Request faile
   }
   return fallback;
 }
+
+/** RFC 9457 problem+json as sent by the backend, plus the legacy `detail`-only shape. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fieldErrors: { field: string; message: string }[];
+
+  constructor(status: number, body: unknown, fallback: string) {
+    const obj = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    const errors = Array.isArray(obj.errors) ? obj.errors : [];
+    const fieldErrors = errors.flatMap((e) =>
+      e && typeof e === "object" && "field" in e && "message" in e
+        ? [{ field: String((e as { field: unknown }).field), message: String((e as { message: unknown }).message) }]
+        : [],
+    );
+    const first = fieldErrors[0];
+    super(first ? `${first.field}: ${first.message}` : extractApiErrorMessage(obj, fallback));
+    this.status = status;
+    this.code = typeof obj.code === "string" ? obj.code : "";
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+async function authorizedFetch(path: string, init: RequestInit): Promise<Response> {
+  const build = (token: string | null): RequestInit => {
+    const headers = new Headers(init.headers);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return { ...init, headers };
+  };
+  let res = await fetch(path, build(useAuthStore.getState().accessToken));
+  if (res.status === 401) {
+    refreshInFlight ??= refreshAccessToken().finally(() => {
+      refreshInFlight = null;
+    });
+    const token = await refreshInFlight;
+    if (token) res = await fetch(path, build(token));
+  }
+  return res;
+}
+
+function withQuery(path: string, query?: Record<string, unknown>): string {
+  if (!query) return path;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+async function parse<T>(res: Response, fallback: string): Promise<T> {
+  const text = await res.text();
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = { detail: text.slice(0, 200) };
+    }
+  }
+  if (!res.ok) throw new ApiError(res.status, body, fallback);
+  return body as T;
+}
+
+export async function get<T>(path: string, query?: Record<string, unknown>): Promise<T> {
+  return parse<T>(await authorizedFetch(withQuery(path, query), { method: "GET" }), "Request failed");
+}
+
+export interface SendOptions {
+  idempotencyKey?: string;
+  form?: FormData;
+}
+
+export async function send<T>(
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
+  path: string,
+  body?: unknown,
+  options: SendOptions = {},
+): Promise<T> {
+  const headers = new Headers();
+  if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
+  let payload: BodyInit | undefined;
+  if (options.form) {
+    payload = options.form;
+  } else if (body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    payload = JSON.stringify(body);
+  }
+  return parse<T>(await authorizedFetch(path, { method, headers, body: payload }), "Request failed");
+}
+
+/** Download a binary response (xlsx, csv) through the authenticated channel. */
+export async function download(path: string, filename: string): Promise<void> {
+  const res = await authorizedFetch(path, { method: "GET" });
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})), "Download failed");
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export interface Page<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}

@@ -1,82 +1,94 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Navigate, useNavigate } from "react-router-dom";
 import { z } from "zod";
-import { api, extractApiErrorMessage } from "@/api/client";
-import { Button, Card, Input, Notice } from "@/components/ui/primitives";
+import { api, extractApiErrorMessage, send } from "@/api/client";
+import type { components } from "@/api/schema";
+import { Button, Card, Field, Input, Notice } from "@/components/ui/primitives";
 import { useAuthStore } from "@/stores/authStore";
 
-const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
+const schema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
 });
-
-type LoginForm = z.infer<typeof loginSchema>;
+type LoginForm = z.infer<typeof schema>;
+type Tokens = { access: string; refresh: string; user: components["schemas"]["UserProfile"] };
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const setSession = useAuthStore((s) => s.setSession);
+  const { accessToken, setSession } = useAuthStore();
   const [serverError, setServerError] = useState<string | null>(null);
-
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
+  } = useForm<LoginForm>({ resolver: zodResolver(schema) });
+
+  const demo = useQuery({
+    queryKey: ["demo-enabled"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/auth/demo/");
+      return res.ok ? ((await res.json()) as { enabled: boolean }).enabled : false;
+    },
+    staleTime: Infinity,
   });
+
+  if (accessToken) return <Navigate to="/overview" replace />;
 
   async function onSubmit(values: LoginForm) {
     setServerError(null);
     const { data, error } = await api.POST("/api/v1/auth/token/", { body: values });
     if (error || !data) {
-      setServerError(extractApiErrorMessage(error, "Invalid credentials"));
+      setServerError(extractApiErrorMessage(error, t("login.invalid", "Invalid username or password")));
       return;
     }
     setSession({ access: data.access, refresh: data.refresh, user: data.user });
     navigate("/overview");
   }
 
+  async function startDemo() {
+    setServerError(null);
+    try {
+      const data = await send<Tokens>("POST", "/api/v1/auth/demo/");
+      setSession(data);
+      navigate("/overview");
+    } catch (error) {
+      setServerError((error as Error).message);
+    }
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-bg p-4">
       <Card className="w-full max-w-sm p-6">
-        <div className="mb-5">
-          <h1 className="text-sm font-semibold text-zinc-900">MarketPulse AI</h1>
-          <p className="mt-1 text-xs text-zinc-500">
-            Competitor price monitoring, ScraperOps & price-action CRM
-          </p>
-        </div>
+        <h1 className="text-base font-semibold tracking-tight">MarketPulse</h1>
+        <p className="mt-1 text-xs text-muted">
+          {t("login.subtitle", "Competitor price monitoring and a pricing console for your catalog")}
+        </p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-3" noValidate>
           {serverError ? <Notice tone="danger">{serverError}</Notice> : null}
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Username</label>
-            <Input {...register("username")} autoFocus placeholder="admin" />
-            {errors.username ? (
-              <p className="mt-1 text-[11px] text-rose-600">{errors.username.message}</p>
-            ) : null}
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Password</label>
-            <Input type="password" {...register("password")} placeholder="••••••••" />
-            {errors.password ? (
-              <p className="mt-1 text-[11px] text-rose-600">{errors.password.message}</p>
-            ) : null}
-          </div>
-
+          <Field label={t("login.username", "Username")}>
+            <Input {...register("username")} autoFocus autoComplete="username" aria-invalid={Boolean(errors.username)} />
+          </Field>
+          <Field label={t("login.password", "Password")}>
+            <Input type="password" {...register("password")} autoComplete="current-password" aria-invalid={Boolean(errors.password)} />
+          </Field>
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Signing in..." : "Sign in"}
+            {isSubmitting ? t("login.submitting", "Signing in…") : t("login.submit", "Sign in")}
           </Button>
         </form>
 
-        <div className="mt-4 border-t border-zinc-100 pt-3 font-mono text-[11px] text-zinc-500">
-          Demo accounts (from <code>seed_demo</code>):
-          <br />
-          admin / admin12345 · operator / operator12345
-        </div>
+        {demo.data ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Button variant="outline" className="w-full" onClick={() => void startDemo()}>
+              {t("login.demo", "Explore the demo (read-only)")}
+            </Button>
+          </div>
+        ) : null}
       </Card>
     </div>
   );

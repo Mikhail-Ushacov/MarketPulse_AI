@@ -1,304 +1,180 @@
-import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import { RefreshCw, X } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  type Product,
-  useListingSnapshotsQuery,
-  useProductsQuery,
-  useScrapeListingMutation,
-} from "@/api/queries";
-import { Badge, Button, Card, Input, Notice } from "@/components/ui/primitives";
-import { formatDateTime, formatMoney, formatPctDelta } from "@/lib/formatters";
+import { Download, Plus, Search, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { download } from "@/api/client";
+import { useDeleteProduct, useMatches, useProducts, type Product } from "@/api/hooks";
+import { ImportDialog } from "@/features/products/ImportDialog";
+import { MatchesPanel } from "@/features/products/MatchesPanel";
+import { ProductSheet } from "@/features/products/ProductSheet";
+import { useDebounced } from "@/hooks/useDebounced";
+import { useUrlState } from "@/hooks/useUrlState";
+import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton, Table, Td, Th } from "@/components/ui/primitives";
+import { formatMoney } from "@/lib/formatters";
+import { cheapest, gapPct } from "@/lib/pricing";
+import { num } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
 
-const columnHelper = createColumnHelper<Product>();
+export default function ProductsPage() {
+  const { t } = useTranslation();
+  const role = useAuthStore((s) => s.user?.role);
+  const canEdit = role === "ADMIN";
+  const [search, setSearch] = useUrlState("q");
+  const [category, setCategory] = useUrlState("category");
+  const [page, setPage] = useUrlState("page", "1");
+  const [draft, setDraft] = useState(search);
+  const debounced = useDebounced(draft);
+  const [editing, setEditing] = useState<Product | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
 
-export function ProductsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get("search") ?? "";
-  const category = searchParams.get("category") ?? "";
-  const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  // The URL only follows the debounced value, so typing does not refetch on every key.
+  useEffect(() => {
+    if (debounced !== search) setSearch(debounced);
+  }, [debounced, search, setSearch]);
 
-  const { data, isLoading, error } = useProductsQuery({
-    search: search || undefined,
-    category: category || undefined,
-  });
-  const scrapeMutation = useScrapeListingMutation();
-  const { data: snapshots } = useListingSnapshotsQuery(selectedListingId);
-
-  const selectedProduct = useMemo(() => {
-    if (!selectedListingId || !data?.results) return null;
-    return data.results.find((p) => p.listings.some((l) => l.id === selectedListingId)) ?? null;
-  }, [data, selectedListingId]);
-
-  const chartData = useMemo(() => {
-    if (!snapshots || !selectedProduct) return [];
-    const ourPrice = Number.parseFloat(selectedProduct.our_price);
-    return [...snapshots].reverse().map((s) => ({
-      date: s.scraped_at.slice(5, 10),
-      competitorPrice: Number.parseFloat(s.price),
-      ourPrice,
-    }));
-  }, [snapshots, selectedProduct]);
-
-  const latestScreenshot = snapshots?.find((s) => Boolean(s.screenshot_url))?.screenshot_url;
-
-  const columns = useMemo(
-    () => [
-      columnHelper.accessor("sku", {
-        header: "SKU",
-        cell: (info) => <span className="font-mono text-xs font-medium">{info.getValue()}</span>,
-      }),
-      columnHelper.accessor("title", {
-        header: "Product",
-        cell: (info) => (
-          <div>
-            <div className="font-medium text-zinc-900">{info.getValue()}</div>
-            <div className="text-[11px] text-zinc-500">{info.row.original.category}</div>
-          </div>
-        ),
-      }),
-      columnHelper.accessor("our_price", {
-        header: "Our Price",
-        cell: (info) => (
-          <div className="font-mono tabular-nums">
-            <div>{formatMoney(info.getValue(), info.row.original.currency)}</div>
-            <div className="text-[11px] text-zinc-500">
-              Margin {info.row.original.margin_pct.toFixed(1)}%
-            </div>
-          </div>
-        ),
-      }),
-      columnHelper.display({
-        id: "competitor",
-        header: "Competitor Offer",
-        cell: (info) => {
-          const listing = info.row.original.listings[0];
-          if (!listing) return <span className="text-zinc-400">No listing</span>;
-          const diff = listing.price_diff_pct;
-          return (
-            <div className="font-mono tabular-nums">
-              <div className="flex items-center gap-1.5">
-                <span>{formatMoney(listing.last_price, info.row.original.currency)}</span>
-                {diff !== null ? (
-                  <Badge tone={diff < 0 ? "danger" : "success"}>{formatPctDelta(diff)}</Badge>
-                ) : null}
-              </div>
-              <div className="text-[11px] text-zinc-500">
-                {listing.competitor_name} · {listing.scraper_engine} ·{" "}
-                {listing.last_in_stock ? "In Stock" : "Out of Stock"}
-              </div>
-            </div>
-          );
-        },
-      }),
-      columnHelper.display({
-        id: "actions",
-        header: "",
-        cell: (info) => {
-          const listing = info.row.original.listings[0];
-          if (!listing) return null;
-          return (
-            <div className="flex justify-end gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedListingId(listing.id)}
-              >
-                History
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={scrapeMutation.isPending}
-                onClick={() => scrapeMutation.mutate(listing.id)}
-              >
-                <RefreshCw className="h-3 w-3" />
-                Scrape
-              </Button>
-            </div>
-          );
-        },
-      }),
-    ],
-    [scrapeMutation],
-  );
-
-  const table = useReactTable({
-    data: data?.results ?? [],
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
-
-  function updateFilter(key: string, value: string) {
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setSearchParams(next);
-  }
+  const products = useProducts({ search: search || undefined, category: category || undefined, page: Number(page) });
+  const matches = useMatches();
+  const remove = useDeleteProduct();
+  const categories = [...new Set(products.data?.results.map((p) => p.category) ?? [])].sort();
+  const pages = products.data ? Math.max(1, Math.ceil(products.data.count / 20)) : 1;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-base font-semibold tracking-tight">Catalog & Competitor Matrix</h1>
-          <p className="text-xs text-zinc-500">
-            Internal SKUs mapped to competitor SSR/SPA listings
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Input
-            className="w-56"
-            placeholder="Search SKU or title..."
-            value={search}
-            onChange={(e) => updateFilter("search", e.target.value)}
-          />
-          <Input
-            className="w-36"
-            placeholder="Category..."
-            value={category}
-            onChange={(e) => updateFilter("category", e.target.value)}
-          />
-        </div>
-      </div>
-
-      {error ? <Notice tone="danger">{error.message}</Notice> : null}
-      {scrapeMutation.isSuccess ? (
-        <Notice tone="success">
-          Enqueued scrape run{" "}
-          <span className="font-mono">{scrapeMutation.data.run_id}</span>. Huey worker will record
-          the new snapshot shortly.
-        </Notice>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className={selectedListingId ? "overflow-hidden lg:col-span-2" : "overflow-hidden lg:col-span-3"}>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-500">
-                {table.getHeaderGroups().map((hg) => (
-                  <tr key={hg.id}>
-                    {hg.headers.map((header) => (
-                      <th key={header.id} className="px-3 py-2">
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={5} className="px-3 py-8 text-center text-zinc-500">
-                      Loading catalog...
-                    </td>
-                  </tr>
-                ) : table.getRowModel().rows.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <tr key={row.id} className="hover:bg-zinc-50/70">
-                      {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="px-3 py-2.5 align-middle">
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>
-                      ))}
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={5} className="px-3 py-8 text-center text-zinc-500">
-                      No products match current filter.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-
-        {selectedListingId && selectedProduct ? (
-          <Card className="p-4">
-            <div className="mb-3 flex items-start justify-between gap-2">
-              <div>
-                <div className="font-mono text-[11px] text-zinc-500">{selectedProduct.sku}</div>
-                <h2 className="text-xs font-semibold">{selectedProduct.title}</h2>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedListingId(null)}>
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-
-            <div className="h-52 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
-                  <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} domain={["auto", "auto"]} />
-                  <Tooltip />
-                  <Line
-                    type="monotone"
-                    dataKey="competitorPrice"
-                    name="Competitor"
-                    stroke="#18181b"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="ourPrice"
-                    name="Our Price"
-                    stroke="#059669"
-                    strokeDasharray="4 4"
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            {latestScreenshot ? (
-              <div className="mt-4">
-                <div className="mb-1 text-[11px] font-medium text-zinc-500">
-                  Latest Playwright Visual Proof
-                </div>
-                <a href={latestScreenshot} target="_blank" rel="noreferrer">
-                  <img
-                    src={latestScreenshot}
-                    alt="Playwright proof"
-                    className="w-full rounded border border-zinc-200 object-cover"
-                  />
-                </a>
-              </div>
+    <div>
+      <PageHeader
+        title={t("products.title", "Products")}
+        description={t("products.subtitle", "Your catalog against what competitors charge")}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => void download("/api/v1/catalog/export/xlsx/", "marketpulse-report.xlsx").catch((e: Error) => toast.error(e.message))}>
+              <Download className="h-3.5 w-3.5" />
+              {t("products.export", "Excel report")}
+            </Button>
+            {canEdit ? (
+              <>
+                <Button variant="outline" onClick={() => setImporting(true)}>
+                  <Upload className="h-3.5 w-3.5" />
+                  {t("products.import", "Import")}
+                </Button>
+                <Button onClick={() => setEditing("new")}>
+                  <Plus className="h-3.5 w-3.5" />
+                  {t("products.add", "Add product")}
+                </Button>
+              </>
             ) : null}
+          </>
+        }
+      />
 
-            <div className="mt-4 space-y-1.5 border-t border-zinc-100 pt-3">
-              <div className="text-[11px] font-medium text-zinc-500">Latest Snapshots</div>
-              {snapshots?.slice(0, 5).map((snap) => (
-                <div
-                  key={snap.id}
-                  className="flex items-center justify-between font-mono text-[11px] text-zinc-600"
-                >
-                  <span>{formatDateTime(snap.scraped_at)}</span>
-                  <span>{formatMoney(snap.price, selectedProduct.currency)}</span>
-                </div>
-              ))}
+      {matches.data && matches.data.count > 0 ? <MatchesPanel items={matches.data.results} canDecide={canEdit} /> : null}
+
+      <Card>
+        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+          <div className="relative min-w-48 flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted" />
+            <Input
+              className="pl-8"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={t("products.search", "SKU or title")}
+              aria-label={t("products.search", "SKU or title")}
+            />
+          </div>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            aria-label={t("products.category", "Category")}
+            className="h-8 rounded-md border border-line bg-surface px-2 text-xs"
+          >
+            <option value="">{t("products.allCategories", "All categories")}</option>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+
+        {products.isLoading ? (
+          <div className="space-y-2 p-4">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-8 w-full" />
+            ))}
+          </div>
+        ) : products.data?.results.length === 0 ? (
+          <EmptyState
+            title={t("products.empty", "No products match")}
+            description={search ? t("products.emptySearch", "Try a shorter query or clear the category filter.") : t("products.emptyCatalog", "Add a product or import a spreadsheet to start tracking prices.")}
+            action={canEdit && !search ? <Button onClick={() => setImporting(true)}>{t("products.import", "Import")}</Button> : undefined}
+          />
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>SKU</Th>
+                <Th>{t("products.name", "Product")}</Th>
+                <Th className="text-right">{t("products.ourPrice", "Our price")}</Th>
+                <Th className="text-right">{t("products.cheapest", "Cheapest competitor")}</Th>
+                <Th className="text-right">{t("products.gap", "Gap")}</Th>
+                <Th className="text-right">{t("products.margin", "Margin")}</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {products.data?.results.map((p) => {
+                const low = cheapest(p.listings.filter((l) => l.is_active !== false && l.last_in_stock !== false).map((l) => l.last_price));
+                const gap = gapPct(num(p.our_price) ?? 0, low);
+                return (
+                  <tr key={p.id} className="hover:bg-surface-2/60">
+                    <Td className="font-mono text-[11px] text-muted">{p.sku}</Td>
+                    <Td>
+                      <Link to={`/products/${p.id}`} className="font-medium hover:text-accent hover:underline">
+                        {p.title}
+                      </Link>
+                      <div className="text-[11px] text-muted">{p.category} · {p.listings.length} {t("products.listings", "listings")}</div>
+                    </Td>
+                    <Td className="text-right tabular-nums">{formatMoney(p.our_price, p.currency)}</Td>
+                    <Td className="text-right tabular-nums">{low !== null ? formatMoney(low, p.currency) : "—"}</Td>
+                    <Td className="text-right tabular-nums">
+                      {gap === null ? "—" : <Badge tone={gap > 2 ? "danger" : gap < -2 ? "success" : "neutral"}>{gap > 0 ? "+" : ""}{gap.toFixed(1)}%</Badge>}
+                    </Td>
+                    <Td className="text-right tabular-nums">{p.margin_pct.toFixed(1)}%</Td>
+                    <Td className="text-right">
+                      {canEdit ? (
+                        <span className="flex justify-end gap-1">
+                          <Button size="sm" variant="ghost" onClick={() => setEditing(p)}>{t("common.edit", "Edit")}</Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-bad"
+                            onClick={() => {
+                              if (window.confirm(t("products.confirmDelete", "Delete {{sku}} and its listings?", { sku: p.sku }))) remove.mutate(p.id);
+                            }}
+                          >
+                            {t("common.delete", "Delete")}
+                          </Button>
+                        </span>
+                      ) : null}
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        )}
+
+        {pages > 1 ? (
+          <div className="flex items-center justify-between border-t border-line px-4 py-2 text-xs text-muted">
+            <span>{products.data?.count} {t("products.total", "products")}</span>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" disabled={Number(page) <= 1} onClick={() => setPage(String(Number(page) - 1))}>←</Button>
+              <span className="tabular-nums">{page} / {pages}</span>
+              <Button size="sm" variant="outline" disabled={Number(page) >= pages} onClick={() => setPage(String(Number(page) + 1))}>→</Button>
             </div>
-          </Card>
+          </div>
         ) : null}
-      </div>
+      </Card>
+
+      {editing ? <ProductSheet product={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+      {importing ? <ImportDialog onClose={() => setImporting(false)} /> : null}
     </div>
   );
 }

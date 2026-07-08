@@ -38,6 +38,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/api-keys/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin management of `X-API-Key` credentials. DELETE revokes instead of removing. */
+        get: operations["v1_auth_api_keys_list"];
+        put?: never;
+        /** @description Admin management of `X-API-Key` credentials. DELETE revokes instead of removing. */
+        post: operations["v1_auth_api_keys_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/api-keys/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Admin management of `X-API-Key` credentials. DELETE revokes instead of removing. */
+        delete: operations["v1_auth_api_keys_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Sign in as the shared read-only demo user when DEMO_MODE is on. */
+        get: operations["v1_auth_demo_retrieve"];
+        put?: never;
+        /** @description Sign in as the shared read-only demo user when DEMO_MODE is on. */
+        post: operations["v1_auth_demo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/logout/": {
         parameters: {
             query?: never;
@@ -65,6 +118,24 @@ export interface paths {
         /** @description Return the currently authenticated user profile. */
         get: operations["v1_auth_me_retrieve"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read and replace the caller's alert preferences, one row per channel. */
+        get: operations["v1_auth_notifications_list"];
+        /** @description Read and replace the caller's alert preferences, one row per channel. */
+        put: operations["v1_auth_notifications_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -211,6 +282,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bot/price/{sku}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Our price, margin and competitor prices for one SKU, for the `/price` command. */
+        get: operations["v1_bot_price_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bot/repricing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Price changes waiting for an admin decision, for `/repricing`. */
+        get: operations["v1_bot_repricing_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bot/repricing/{change_id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Approve or reject a price change from an inline button. Admin-linked chats only. */
+        post: operations["v1_bot_repricing_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bot/summary/": {
         parameters: {
             query?: never;
@@ -266,6 +388,108 @@ export interface paths {
         patch: operations["v1_catalog_competitors_partial_update"];
         trace?: never;
     };
+    "/api/v1/catalog/export/xlsx/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download the styled workbook. Also available to API keys with `exports:read`. */
+        get: operations["v1_catalog_export_xlsx_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/imports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Upload a spreadsheet, review per-row errors, then commit the valid rows. */
+        get: operations["v1_catalog_imports_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/imports/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Upload a spreadsheet, review per-row errors, then commit the valid rows. */
+        get: operations["v1_catalog_imports_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/imports/{id}/commit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Upload a spreadsheet, review per-row errors, then commit the valid rows. */
+        post: operations["v1_catalog_imports_commit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/imports/template/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Upload a spreadsheet, review per-row errors, then commit the valid rows. */
+        get: operations["v1_catalog_imports_template_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/imports/upload/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Upload a spreadsheet, review per-row errors, then commit the valid rows. */
+        post: operations["v1_catalog_imports_upload_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/listings/": {
         parameters: {
             query?: never;
@@ -304,6 +528,23 @@ export interface paths {
         patch: operations["v1_catalog_listings_partial_update"];
         trace?: never;
     };
+    "/api/v1/catalog/listings/{id}/daily/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Daily aggregates for a listing; covers the period raw snapshots were already pruned. */
+        get: operations["v1_catalog_listings_daily_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/listings/{id}/scrape-now/": {
         parameters: {
             query?: never;
@@ -332,6 +573,91 @@ export interface paths {
         get: operations["v1_catalog_listings_snapshots_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/market-index/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where our prices sit against the median competitor, per product and category. */
+        get: operations["v1_catalog_market_index_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/matches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review products found by discovery that look like ours but have no shared SKU. */
+        get: operations["v1_catalog_matches_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/matches/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review products found by discovery that look like ours but have no shared SKU. */
+        get: operations["v1_catalog_matches_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/matches/{id}/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review products found by discovery that look like ours but have no shared SKU. */
+        post: operations["v1_catalog_matches_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/matches/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review products found by discovery that look like ours but have no shared SKU. */
+        post: operations["v1_catalog_matches_reject_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -374,6 +700,74 @@ export interface paths {
         head?: never;
         /** @description CRUD API for internal SKUs with nested competitor listing summaries. */
         patch: operations["v1_catalog_products_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/catalog/snapshots/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Browse observed prices; review the ones quarantined as likely parsing mistakes. */
+        get: operations["v1_catalog_snapshots_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/snapshots/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Browse observed prices; review the ones quarantined as likely parsing mistakes. */
+        get: operations["v1_catalog_snapshots_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/snapshots/{id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Browse observed prices; review the ones quarantined as likely parsing mistakes. */
+        post: operations["v1_catalog_snapshots_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/snapshots/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Browse observed prices; review the ones quarantined as likely parsing mistakes. */
+        post: operations["v1_catalog_snapshots_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/crm/incidents/": {
@@ -474,6 +868,180 @@ export interface paths {
         get: operations["v1_crm_incidents_stats_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/price-changes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review the repricing queue. Operators propose; admins approve, reject and roll back. */
+        get: operations["v1_crm_price_changes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/price-changes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review the repricing queue. Operators propose; admins approve, reject and roll back. */
+        get: operations["v1_crm_price_changes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/price-changes/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review the repricing queue. Operators propose; admins approve, reject and roll back. */
+        post: operations["v1_crm_price_changes_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/price-changes/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review the repricing queue. Operators propose; admins approve, reject and roll back. */
+        post: operations["v1_crm_price_changes_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/price-changes/{id}/rollback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review the repricing queue. Operators propose; admins approve, reject and roll back. */
+        post: operations["v1_crm_price_changes_rollback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/price-changes/propose/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review the repricing queue. Operators propose; admins approve, reject and roll back. */
+        post: operations["v1_crm_price_changes_propose_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/repricing-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        get: operations["v1_crm_repricing_rules_list"];
+        put?: never;
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        post: operations["v1_crm_repricing_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/repricing-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        get: operations["v1_crm_repricing_rules_retrieve"];
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        put: operations["v1_crm_repricing_rules_update"];
+        post?: never;
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        delete: operations["v1_crm_repricing_rules_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        patch: operations["v1_crm_repricing_rules_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/crm/repricing-rules/{id}/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        get: operations["v1_crm_repricing_rules_preview_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/repricing-rules/{id}/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Pricing strategies. Previewing is safe for operators; saving and running need an admin. */
+        post: operations["v1_crm_repricing_rules_run_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -603,6 +1171,23 @@ export interface paths {
         patch: operations["v1_integrations_webhooks_partial_update"];
         trace?: never;
     };
+    "/api/v1/integrations/webhooks/{id}/rotate-secret/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks. */
+        post: operations["v1_integrations_webhooks_rotate_secret_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/webhooks/{id}/test-ping/": {
         parameters: {
             query?: never;
@@ -614,6 +1199,351 @@ export interface paths {
         put?: never;
         /** @description Admin CRUD + live ping endpoint for HMAC-SHA256 webhooks. */
         post: operations["v1_integrations_webhooks_test_ping_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/audit-events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_ops_audit_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/audit-events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_ops_audit_events_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/metrics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description JSON snapshot behind the dashboard's Ops page. */
+        get: operations["v1_ops_metrics_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Uptime history without URLs, errors or any internal identifiers. */
+        get: operations["v1_ops_status_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/chaos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Per-target fault injection. Targets are addressed by name, e.g. `TECHBAZAAR`. */
+        get: operations["v1_sandbox_chaos_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/chaos/{target}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Per-target fault injection. Targets are addressed by name, e.g. `TECHBAZAAR`. */
+        get: operations["v1_sandbox_chaos_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Per-target fault injection. Targets are addressed by name, e.g. `TECHBAZAAR`. */
+        patch: operations["v1_sandbox_chaos_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/sandbox/chaos/{target}/reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Per-target fault injection. Targets are addressed by name, e.g. `TECHBAZAAR`. */
+        post: operations["v1_sandbox_chaos_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/chaos/apply-preset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Per-target fault injection. Targets are addressed by name, e.g. `TECHBAZAAR`. */
+        post: operations["v1_sandbox_chaos_apply_preset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/chaos/presets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Per-target fault injection. Targets are addressed by name, e.g. `TECHBAZAAR`. */
+        get: operations["v1_sandbox_chaos_presets_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/sink-events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Inspect what the sink received, including rejected and failed attempts. */
+        get: operations["v1_sandbox_sink_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/sink-events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Inspect what the sink received, including rejected and failed attempts. */
+        get: operations["v1_sandbox_sink_events_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/sink-events/{id}/replay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Resend the stored request unchanged to prove replay protection works.
+         *
+         *     The original timestamp and signature are reused, so once the five-minute window
+         *     has passed the sink must answer 401.
+         */
+        post: operations["v1_sandbox_sink_events_replay_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sandbox/sink-events/clear/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Inspect what the sink received, including rejected and failed attempts. */
+        post: operations["v1_sandbox_sink_events_clear_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/batches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Launch and follow scrapes for many listings at once. */
+        get: operations["v1_scrapers_batches_list"];
+        put?: never;
+        /** @description Launch and follow scrapes for many listings at once. */
+        post: operations["v1_scrapers_batches_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/batches/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Launch and follow scrapes for many listings at once. */
+        get: operations["v1_scrapers_batches_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/healing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review selector repairs suggested after a layout change. Admins approve or reject. */
+        get: operations["v1_scrapers_healing_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/healing/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review selector repairs suggested after a layout change. Admins approve or reject. */
+        get: operations["v1_scrapers_healing_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/healing/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review selector repairs suggested after a layout change. Admins approve or reject. */
+        post: operations["v1_scrapers_healing_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/healing/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review selector repairs suggested after a layout change. Admins approve or reject. */
+        post: operations["v1_scrapers_healing_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/playground/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Evaluate selectors against a tracked competitor page or pasted HTML. Nothing is saved. */
+        post: operations["v1_scrapers_playground_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -669,6 +1599,23 @@ export interface paths {
         put?: never;
         /** @description Manage YAML scraper configurations and launch bulk Scrapy discovery. */
         post: operations["v1_scrapers_profiles_push_gitops_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scrapers/profiles/{id}/reset-circuit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Manage YAML scraper configurations and launch bulk Scrapy discovery. */
+        post: operations["v1_scrapers_profiles_reset_circuit_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -770,6 +1717,21 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        AuditEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly actor_label: string;
+            readonly action: string;
+            readonly target_type: string;
+            readonly target_id: string;
+            readonly metadata: unknown;
+            readonly ip_address: string | null;
+            readonly request_id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @enum {unknown} */
+        BlankEnum: "";
         BotIncidentItem: {
             /** Format: uuid */
             id: string;
@@ -784,9 +1746,46 @@ export interface components {
             /** @default  */
             telegram_username: string;
         };
+        BotPriceDecisionInputRequest: {
+            telegram_chat_id: number;
+            decision: components["schemas"]["DecisionEnum"];
+        };
         BotScrapeSkuInputRequest: {
             telegram_chat_id: number;
         };
+        /**
+         * @description * `TELEGRAM` - Telegram
+         *     * `EMAIL` - Email digest
+         * @enum {string}
+         */
+        ChannelEnum: "TELEGRAM" | "EMAIL";
+        ChaosConfig: {
+            readonly target: components["schemas"]["TargetEnum"];
+            latency_ms?: number;
+            /** @description Percent of requests. */
+            error_rate_5xx?: number;
+            /** @description 0 disables the 429 limit. */
+            max_rpm?: number;
+            /** @description Percent of requests. */
+            captcha_rate?: number;
+            broken_selectors?: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ChaosPreset: {
+            key: string;
+            name: string;
+        };
+        ChaosPresetInputRequest: {
+            preset: components["schemas"]["PresetEnum"];
+        };
+        /**
+         * @description * `CLOSED` - Closed
+         *     * `OPEN` - Open
+         *     * `HALF_OPEN` - Half-open
+         * @enum {string}
+         */
+        CircuitStateEnum: "CLOSED" | "OPEN" | "HALF_OPEN";
         Competitor: {
             /** Format: uuid */
             readonly id: string;
@@ -818,6 +1817,8 @@ export interface components {
             external_id?: string;
             /** Format: decimal */
             readonly last_price: string | null;
+            /** Format: decimal */
+            last_old_price?: string | null;
             readonly last_in_stock: boolean | null;
             /** Format: date-time */
             readonly last_checked_at: string | null;
@@ -838,6 +1839,8 @@ export interface components {
             url: string;
             external_id?: string;
             /** Format: decimal */
+            last_old_price?: string | null;
+            /** Format: decimal */
             alert_drop_pct?: string;
             is_active?: boolean;
         };
@@ -856,6 +1859,8 @@ export interface components {
             url: string;
             /** Format: decimal */
             readonly last_price: string | null;
+            /** Format: decimal */
+            last_old_price?: string | null;
             readonly last_in_stock: boolean | null;
             /** Format: date-time */
             readonly last_checked_at: string | null;
@@ -873,6 +1878,8 @@ export interface components {
             /** Format: uri */
             url: string;
             /** Format: decimal */
+            last_old_price?: string | null;
+            /** Format: decimal */
             alert_drop_pct?: string;
             is_active?: boolean;
         };
@@ -888,12 +1895,35 @@ export interface components {
             username: string;
             password: string;
         };
+        DailyAggregate: {
+            /** Format: date */
+            day: string;
+            /** Format: decimal */
+            min_price: string;
+            /** Format: decimal */
+            max_price: string;
+            /** Format: decimal */
+            avg_price: string;
+            /** Format: decimal */
+            close_price: string;
+            /** Format: int64 */
+            samples: number;
+        };
+        /**
+         * @description * `approve` - approve
+         *     * `reject` - reject
+         * @enum {string}
+         */
+        DecisionEnum: "approve" | "reject";
         /**
          * @description * `DELIVERED` - Delivered
          *     * `FAILED` - Failed
          * @enum {string}
          */
         DeliveryStatusEnum: "DELIVERED" | "FAILED";
+        DemoStatus: {
+            enabled: boolean;
+        };
         DiscoveryEnqueueResponse: {
             /** Format: uuid */
             run_id: string;
@@ -901,13 +1931,6 @@ export interface components {
             /** Format: uuid */
             profile_id: string;
         };
-        /**
-         * @description * `HTTPX_BS4` - HTTPX + BeautifulSoup4
-         *     * `PLAYWRIGHT` - Playwright Chromium
-         *     * `SCRAPY` - Scrapy Spider (Subprocess)
-         * @enum {string}
-         */
-        EngineEnum: "HTTPX_BS4" | "PLAYWRIGHT" | "SCRAPY";
         EnqueuedScrapeResponse: {
             /** Format: uuid */
             run_id: string;
@@ -919,6 +1942,10 @@ export interface components {
             rows_exported: number;
             /** Format: uri */
             spreadsheet_url: string;
+        };
+        HealingApproveRequest: {
+            /** @default false */
+            open_pull_request: boolean;
         };
         HealthCheckResponse: {
             status: components["schemas"]["HealthStatusEnum"];
@@ -934,6 +1961,32 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "degraded";
+        ImportJob: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly status: components["schemas"]["ImportJobStatusEnum"];
+            readonly filename: string;
+            readonly total_rows: number;
+            readonly to_create: number;
+            readonly to_update: number;
+            readonly errors: unknown;
+            readonly created_count: number;
+            readonly updated_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly committed_at: string | null;
+        };
+        /**
+         * @description * `PREVIEW` - Awaiting confirmation
+         *     * `COMMITTED` - Committed
+         * @enum {string}
+         */
+        ImportJobStatusEnum: "PREVIEW" | "COMMITTED";
+        ImportUploadRequest: {
+            /** Format: binary */
+            file: string;
+        };
         IncidentNote: {
             /** Format: uuid */
             readonly id: string;
@@ -977,9 +2030,11 @@ export interface components {
          *     * `OUT_OF_STOCK` - Competitor Out of Stock
          *     * `NEGATIVE_REVIEWS` - Negative Reviews Spike
          *     * `SELECTOR_BROKEN` - Scraper Selector Broken
+         *     * `PROMO_STARTED` - Competitor Promotion
+         *     * `LAYOUT_DRIFT` - Storefront Layout Changed
          * @enum {string}
          */
-        IncidentTypeEnum: "PRICE_DROP" | "OUT_OF_STOCK" | "NEGATIVE_REVIEWS" | "SELECTOR_BROKEN";
+        IncidentTypeEnum: "PRICE_DROP" | "OUT_OF_STOCK" | "NEGATIVE_REVIEWS" | "SELECTOR_BROKEN" | "PROMO_STARTED" | "LAYOUT_DRIFT";
         IntegrationDeliveryLog: {
             /** Format: uuid */
             readonly id: string;
@@ -1003,6 +2058,38 @@ export interface components {
         LogoutRequest: {
             refresh: string;
         };
+        MatchSuggestion: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly sku: string;
+            readonly product_title: string;
+            readonly competitor_name: string;
+            readonly scraped_title: string;
+            /** Format: uri */
+            readonly url: string;
+            /** Format: decimal */
+            readonly price: string | null;
+            /** Format: double */
+            readonly confidence: number;
+            readonly status: components["schemas"]["MatchSuggestionStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `PENDING` - Awaiting review
+         *     * `CONFIRMED` - Confirmed
+         *     * `REJECTED` - Not a match
+         * @enum {string}
+         */
+        MatchSuggestionStatusEnum: "PENDING" | "CONFIRMED" | "REJECTED";
+        /**
+         * @description * `LOW` - Low
+         *     * `MEDIUM` - Medium
+         *     * `HIGH` - High
+         *     * `CRITICAL` - Critical
+         * @enum {string}
+         */
+        MinSeverityEnum: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
         /**
          * @description * `COMMENT` - Operator Comment
          *     * `STATUS_CHANGE` - Status Change
@@ -1011,11 +2098,34 @@ export interface components {
          * @enum {string}
          */
         NoteTypeEnum: "COMMENT" | "STATUS_CHANGE" | "ASSIGNMENT" | "AI_GENERATED";
+        NotificationPreference: {
+            channel: components["schemas"]["ChannelEnum"];
+            min_severity?: components["schemas"]["MinSeverityEnum"];
+            enabled?: boolean;
+        };
+        NotificationPreferenceRequest: {
+            channel: components["schemas"]["ChannelEnum"];
+            min_severity?: components["schemas"]["MinSeverityEnum"];
+            enabled?: boolean;
+        };
         NotionDigestResult: {
             page_id: string;
             page_url: string;
             incidents_included: number;
         };
+        /**
+         * @description * `url` - url
+         *     * `html` - html
+         * @enum {string}
+         */
+        OriginEnum: "url" | "html";
+        /**
+         * @description * `operational` - operational
+         *     * `degraded` - degraded
+         *     * `major_outage` - major_outage
+         * @enum {string}
+         */
+        OverallEnum: "operational" | "degraded" | "major_outage";
         PaginatedAIRecommendationList: {
             /** @example 123 */
             count: number;
@@ -1030,6 +2140,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["AIRecommendation"][];
+        };
+        PaginatedAuditEventList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AuditEvent"][];
         };
         PaginatedCompetitorList: {
             /** @example 123 */
@@ -1061,6 +2186,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["CompetitorListing"][];
         };
+        PaginatedImportJobList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ImportJob"][];
+        };
         PaginatedIntegrationDeliveryLogList: {
             /** @example 123 */
             count: number;
@@ -1075,6 +2215,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["IntegrationDeliveryLog"][];
+        };
+        PaginatedMatchSuggestionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["MatchSuggestion"][];
+        };
+        PaginatedPriceChangeLogList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PriceChangeLog"][];
         };
         PaginatedPriceIncidentListList: {
             /** @example 123 */
@@ -1091,6 +2261,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PriceIncidentList"][];
         };
+        PaginatedPriceSnapshotDetailList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PriceSnapshotDetail"][];
+        };
         PaginatedProductList: {
             /** @example 123 */
             count: number;
@@ -1105,6 +2290,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Product"][];
+        };
+        PaginatedRepricingRuleList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["RepricingRule"][];
+        };
+        PaginatedScrapeBatchList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ScrapeBatch"][];
         };
         PaginatedScrapeRunList: {
             /** @example 123 */
@@ -1136,6 +2351,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ScraperProfile"][];
         };
+        PaginatedSelectorHealingProposalList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SelectorHealingProposal"][];
+        };
+        PaginatedServiceApiKeyList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ServiceApiKey"][];
+        };
         PaginatedWebhookEndpointList: {
             /** @example 123 */
             count: number;
@@ -1151,9 +2396,34 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["WebhookEndpoint"][];
         };
+        PaginatedWebhookSinkEventList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["WebhookSinkEvent"][];
+        };
         PatchedBotIncidentTransitionInputRequest: {
             telegram_chat_id?: number;
             status?: components["schemas"]["IncidentStatusEnum"];
+        };
+        PatchedChaosConfigRequest: {
+            latency_ms?: number;
+            /** @description Percent of requests. */
+            error_rate_5xx?: number;
+            /** @description 0 disables the 429 limit. */
+            max_rpm?: number;
+            /** @description Percent of requests. */
+            captcha_rate?: number;
+            broken_selectors?: boolean;
         };
         PatchedCompetitorListingRequest: {
             /** Format: uuid */
@@ -1165,6 +2435,8 @@ export interface components {
             /** Format: uri */
             url?: string;
             external_id?: string;
+            /** Format: decimal */
+            last_old_price?: string | null;
             /** Format: decimal */
             alert_drop_pct?: string;
             is_active?: boolean;
@@ -1192,11 +2464,22 @@ export interface components {
             /** Format: decimal */
             min_margin_pct?: string;
         };
+        PatchedRepricingRuleRequest: {
+            name?: string;
+            strategy?: components["schemas"]["StrategyEnum"];
+            /** Format: decimal */
+            value?: string;
+            /** Format: decimal */
+            ceiling_price?: string | null;
+            category?: string;
+            sku?: string;
+            is_active?: boolean;
+        };
         PatchedScraperProfileRequest: {
             slug?: string;
             /** Format: uuid */
             competitor?: string;
-            engine?: components["schemas"]["EngineEnum"];
+            engine?: components["schemas"]["ScraperProfileEngineEnum"];
             yaml_path?: string;
             config_yaml?: string;
             schedule_cron?: string;
@@ -1210,6 +2493,84 @@ export interface components {
             subscribed_events?: unknown;
             is_active?: boolean;
         };
+        /**
+         * @description * `black_friday` - black_friday
+         *     * `bot_wall` - bot_wall
+         *     * `flaky_cdn` - flaky_cdn
+         *     * `healthy` - healthy
+         *     * `site_redesign` - site_redesign
+         * @enum {string}
+         */
+        PresetEnum: "black_friday" | "bot_wall" | "flaky_cdn" | "healthy" | "site_redesign";
+        PriceChangeDecisionRequest: {
+            /** @default false */
+            margin_override: boolean;
+            /** @default  */
+            reason: string;
+        };
+        PriceChangeLog: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly product: string;
+            readonly sku: string;
+            readonly product_title: string;
+            /** Format: uuid */
+            readonly incident: string | null;
+            /** Format: uuid */
+            readonly rule: string | null;
+            /** Format: decimal */
+            readonly old_price: string;
+            /** Format: decimal */
+            readonly new_price: string;
+            readonly source: components["schemas"]["PriceChangeLogSourceEnum"];
+            readonly status: components["schemas"]["PriceChangeLogStatusEnum"];
+            readonly reason: string;
+            readonly margin_override: boolean;
+            /** @default  */
+            readonly requested_by_username: string;
+            /** @default  */
+            readonly decided_by_username: string;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `MANUAL` - Manual
+         *     * `AI` - AI recommendation
+         *     * `RULE` - Repricing rule
+         *     * `BOT` - Telegram bot
+         *     * `IMPORT` - Bulk import
+         * @enum {string}
+         */
+        PriceChangeLogSourceEnum: "MANUAL" | "AI" | "RULE" | "BOT" | "IMPORT";
+        /**
+         * @description * `PENDING_APPROVAL` - Pending approval
+         *     * `APPLIED` - Applied
+         *     * `REJECTED` - Rejected
+         *     * `ROLLED_BACK` - Rolled back
+         * @enum {string}
+         */
+        PriceChangeLogStatusEnum: "PENDING_APPROVAL" | "APPLIED" | "REJECTED" | "ROLLED_BACK";
+        PriceChangeProposeRequest: {
+            /** Format: uuid */
+            product: string;
+            /** Format: decimal */
+            new_price: string;
+            /** @default MANUAL */
+            source: components["schemas"]["PriceChangeProposeSourceEnum"];
+            /** @default  */
+            reason: string;
+            /** Format: uuid */
+            incident?: string | null;
+        };
+        /**
+         * @description * `MANUAL` - MANUAL
+         *     * `AI` - AI
+         * @enum {string}
+         */
+        PriceChangeProposeSourceEnum: "MANUAL" | "AI";
         PriceIncidentAssign: {
             assigned_to?: number | null;
             severity?: components["schemas"]["SeverityEnum"];
@@ -1294,6 +2655,8 @@ export interface components {
             readonly scrape_run: string | null;
             /** Format: decimal */
             readonly price: string;
+            /** Format: decimal */
+            readonly old_price: string | null;
             readonly in_stock: boolean;
             /** Format: decimal */
             readonly rating: string | null;
@@ -1301,9 +2664,44 @@ export interface components {
             readonly raw_reviews_sample: unknown;
             readonly screenshot_path: string;
             readonly screenshot_url: string | null;
+            readonly quarantine_state: components["schemas"]["QuarantineStateEnum"] | components["schemas"]["BlankEnum"];
+            readonly quarantine_reason: string;
             /** Format: date-time */
             readonly scraped_at: string;
         };
+        /** @description Adds listing context so a reviewer can judge a quarantined price at a glance. */
+        PriceSnapshotDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly listing: string;
+            /** Format: uuid */
+            readonly scrape_run: string | null;
+            /** Format: decimal */
+            readonly price: string;
+            /** Format: decimal */
+            readonly old_price: string | null;
+            readonly in_stock: boolean;
+            /** Format: decimal */
+            readonly rating: string | null;
+            readonly reviews_count: number;
+            readonly raw_reviews_sample: unknown;
+            readonly screenshot_path: string;
+            readonly screenshot_url: string | null;
+            readonly quarantine_state: components["schemas"]["QuarantineStateEnum"] | components["schemas"]["BlankEnum"];
+            readonly quarantine_reason: string;
+            /** Format: date-time */
+            readonly scraped_at: string;
+            readonly product_sku: string;
+            readonly competitor_name: string;
+            readonly previous_price: string | null;
+        };
+        /**
+         * @description * `css` - css
+         *     * `jsonld` - jsonld
+         * @enum {string}
+         */
+        PriceSourceEnum: "css" | "jsonld";
         Product: {
             /** Format: uuid */
             readonly id: string;
@@ -1344,9 +2742,22 @@ export interface components {
          *     * `NOTION` - Notion Digest
          *     * `WEBHOOK` - Signed Webhook
          *     * `TELEGRAM` - Telegram Alert
+         *     * `DISCORD` - Discord Embed
+         *     * `EMAIL` - Email Digest
          * @enum {string}
          */
-        ProviderEnum: "GITHUB_ISSUE" | "GITHUB_YAML" | "GOOGLE_SHEETS" | "NOTION" | "WEBHOOK" | "TELEGRAM";
+        ProviderEnum: "GITHUB_ISSUE" | "GITHUB_YAML" | "GOOGLE_SHEETS" | "NOTION" | "WEBHOOK" | "TELEGRAM" | "DISCORD" | "EMAIL";
+        QuarantineReviewRequest: {
+            comment?: string;
+        };
+        /**
+         * @description * `` - Not quarantined
+         *     * `PENDING` - Awaiting review
+         *     * `ACCEPTED` - Accepted by operator
+         *     * `REJECTED` - Rejected by operator
+         * @enum {string}
+         */
+        QuarantineStateEnum: "PENDING" | "ACCEPTED" | "REJECTED";
         /**
          * @description * `MATCH_PRICE` - Match Competitor Price
          *     * `HOLD_PRICE` - Hold Current Price
@@ -1355,12 +2766,87 @@ export interface components {
          * @enum {string}
          */
         RecommendedActionEnum: "MATCH_PRICE" | "HOLD_PRICE" | "HIGHLIGHT_VALUE" | "FIX_SELECTOR";
+        ReplayResult: {
+            status: number;
+            detail: string;
+        };
+        RepricingRule: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            strategy: components["schemas"]["StrategyEnum"];
+            /** Format: decimal */
+            value?: string;
+            /** Format: decimal */
+            ceiling_price?: string | null;
+            category?: string;
+            sku?: string;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        RepricingRuleRequest: {
+            name: string;
+            strategy: components["schemas"]["StrategyEnum"];
+            /** Format: decimal */
+            value?: string;
+            /** Format: decimal */
+            ceiling_price?: string | null;
+            category?: string;
+            sku?: string;
+            is_active?: boolean;
+        };
         /**
          * @description * `ADMIN` - Admin
          *     * `OPERATOR` - Operator
+         *     * `VIEWER` - Viewer (read-only)
          * @enum {string}
          */
-        RoleEnum: "ADMIN" | "OPERATOR";
+        RoleEnum: "ADMIN" | "OPERATOR" | "VIEWER";
+        RulePreview: {
+            sku: string;
+            title: string;
+            /** Format: decimal */
+            current_price: string;
+            /** Format: decimal */
+            target_price: string | null;
+            /** Format: decimal */
+            floor_price: string;
+            /** Format: decimal */
+            cheapest_competitor: string | null;
+            changes: boolean;
+            note: string;
+        };
+        /**
+         * @description * `LISTINGS` - Selected listings
+         *     * `COMPETITOR` - Competitor
+         *     * `CATEGORY` - Product category
+         *     * `ALL` - All active listings
+         * @enum {string}
+         */
+        ScopeEnum: "LISTINGS" | "COMPETITOR" | "CATEGORY" | "ALL";
+        ScrapeBatch: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly scope: components["schemas"]["ScopeEnum"];
+            readonly scope_value: string;
+            readonly total: number;
+            readonly counts: {
+                [key: string]: number;
+            };
+            readonly finished: boolean;
+            readonly progress_pct: number;
+            readonly created_by_username: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ScrapeBatchCreateRequest: {
+            scope: components["schemas"]["ScopeEnum"];
+            listing_ids?: string[];
+            /** Format: uuid */
+            competitor?: string;
+            category?: string;
+        };
         ScrapeRun: {
             /** Format: uuid */
             readonly id: string;
@@ -1380,6 +2866,9 @@ export interface components {
             readonly error_message: string;
             readonly screenshot_url: string | null;
             readonly dom_snippet_url: string | null;
+            readonly visual_distance: number | null;
+            /** Format: uuid */
+            readonly batch: string | null;
             /** Format: date-time */
             readonly started_at: string | null;
             /** Format: date-time */
@@ -1393,36 +2882,189 @@ export interface components {
          *     * `SUCCESS` - Success
          *     * `SELECTOR_BROKEN` - Selector Broken
          *     * `FAILED` - Failed
+         *     * `CIRCUIT_OPEN` - Skipped (circuit open)
+         *     * `QUARANTINED` - Price quarantined
          * @enum {string}
          */
-        ScrapeRunStatusEnum: "QUEUED" | "RUNNING" | "SUCCESS" | "SELECTOR_BROKEN" | "FAILED";
+        ScrapeRunStatusEnum: "QUEUED" | "RUNNING" | "SUCCESS" | "SELECTOR_BROKEN" | "FAILED" | "CIRCUIT_OPEN" | "QUARANTINED";
         ScraperProfile: {
             /** Format: uuid */
             readonly id: string;
-            slug: string;
+            slug?: string;
             /** Format: uuid */
-            competitor: string;
+            competitor?: string;
             readonly competitor_name: string;
-            engine: components["schemas"]["EngineEnum"];
+            engine?: components["schemas"]["ScraperProfileEngineEnum"];
             yaml_path?: string;
             config_yaml: string;
             readonly config_hash: string;
             schedule_cron?: string;
             is_enabled?: boolean;
+            readonly circuit_state: components["schemas"]["CircuitStateEnum"];
+            readonly consecutive_failures: number;
+            /** Format: date-time */
+            readonly circuit_opened_at: string | null;
+            /** Format: date-time */
+            readonly last_scheduled_at: string | null;
             /** Format: date-time */
             readonly last_synced_to_git_at: string | null;
             /** Format: date-time */
             readonly updated_at: string;
         };
+        /**
+         * @description * `HTTPX_BS4` - HTTPX + BeautifulSoup4
+         *     * `PLAYWRIGHT` - Playwright Chromium
+         *     * `SCRAPY` - Scrapy Spider (Subprocess)
+         * @enum {string}
+         */
+        ScraperProfileEngineEnum: "HTTPX_BS4" | "PLAYWRIGHT" | "SCRAPY";
         ScraperProfileRequest: {
-            slug: string;
+            slug?: string;
             /** Format: uuid */
-            competitor: string;
-            engine: components["schemas"]["EngineEnum"];
+            competitor?: string;
+            engine?: components["schemas"]["ScraperProfileEngineEnum"];
             yaml_path?: string;
             config_yaml: string;
             schedule_cron?: string;
             is_enabled?: boolean;
+        };
+        SecretRotationRequest: {
+            /** @default 24 */
+            grace_hours: number;
+        };
+        SecretRotationResult: {
+            secret_key: string;
+            /** Format: date-time */
+            previous_secret_expires_at: string;
+        };
+        SelectorHealingProposal: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly profile: string;
+            readonly profile_slug: string;
+            /** Format: uuid */
+            readonly run: string | null;
+            readonly selector_name: string;
+            readonly old_selector: string;
+            readonly new_selector: string;
+            readonly source: components["schemas"]["SelectorHealingProposalSourceEnum"];
+            /** Format: double */
+            readonly confidence: number;
+            readonly extracted_value: string;
+            readonly validation_note: string;
+            readonly yaml_diff: string;
+            readonly status: components["schemas"]["SelectorHealingProposalStatusEnum"];
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            /** Format: uri */
+            readonly pull_request_url: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `HEURISTIC` - DOM heuristic
+         *     * `GEMINI` - Gemini
+         * @enum {string}
+         */
+        SelectorHealingProposalSourceEnum: "HEURISTIC" | "GEMINI";
+        /**
+         * @description * `PENDING` - Pending review
+         *     * `APPLIED` - Applied
+         *     * `REJECTED` - Rejected
+         * @enum {string}
+         */
+        SelectorHealingProposalStatusEnum: "PENDING" | "APPLIED" | "REJECTED";
+        /**
+         * @description * `HTTPX_BS4` - HTTPX_BS4
+         *     * `PLAYWRIGHT` - PLAYWRIGHT
+         * @enum {string}
+         */
+        SelectorPlaygroundRequestEngineEnum: "HTTPX_BS4" | "PLAYWRIGHT";
+        SelectorPlaygroundRequestRequest: {
+            /** Format: uri */
+            url?: string;
+            html?: string;
+            /** @default HTTPX_BS4 */
+            engine: components["schemas"]["SelectorPlaygroundRequestEngineEnum"];
+            /** @default css */
+            price_source: components["schemas"]["PriceSourceEnum"];
+            selectors?: {
+                [key: string]: string;
+            };
+            wait_for_selector?: string;
+        };
+        SelectorPlaygroundResponse: {
+            origin: components["schemas"]["OriginEnum"];
+            http_status: number | null;
+            html_bytes: number;
+            timings_ms: {
+                [key: string]: number;
+            };
+            results: components["schemas"]["SelectorResult"][];
+            offer: {
+                [key: string]: unknown;
+            } | null;
+            offer_error: string;
+        };
+        SelectorResult: {
+            name: string;
+            selector: string;
+            count: number;
+            values?: string[];
+            markup?: string[];
+            parsed_price?: string | null;
+            error: string;
+        };
+        /** @description Key metadata. The plaintext token is only ever returned by the create response. */
+        ServiceApiKey: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            readonly prefix: string;
+            scopes?: unknown;
+            /** Format: int64 */
+            rate_limit_rpm?: number;
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: date-time */
+            readonly last_used_at: string | null;
+            /** Format: date-time */
+            readonly revoked_at: string | null;
+            readonly is_usable: boolean;
+            readonly created_by_username: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description Key metadata. The plaintext token is only ever returned by the create response. */
+        ServiceApiKeyCreated: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            readonly prefix: string;
+            scopes?: unknown;
+            /** Format: int64 */
+            rate_limit_rpm?: number;
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: date-time */
+            readonly last_used_at: string | null;
+            /** Format: date-time */
+            readonly revoked_at: string | null;
+            readonly is_usable: boolean;
+            readonly created_by_username: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly token: string;
+        };
+        /** @description Key metadata. The plaintext token is only ever returned by the create response. */
+        ServiceApiKeyCreatedRequest: {
+            name: string;
+            scopes?: unknown;
+            /** Format: int64 */
+            rate_limit_rpm?: number;
+            /** Format: date-time */
+            expires_at?: string | null;
         };
         /**
          * @description * `LOW` - Low
@@ -1432,6 +3074,40 @@ export interface components {
          * @enum {string}
          */
         SeverityEnum: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+        Status: {
+            overall: components["schemas"]["OverallEnum"];
+            window_days: number;
+            profiles: components["schemas"]["StatusProfile"][];
+        };
+        StatusDay: {
+            /** Format: date */
+            date: string;
+            total: number;
+            up: number;
+        };
+        StatusProfile: {
+            slug: string;
+            competitor: string;
+            engine: string;
+            state: string;
+            /** Format: double */
+            uptime_pct: number | null;
+            days: components["schemas"]["StatusDay"][];
+        };
+        /**
+         * @description * `BEAT_LOWEST_PCT` - Undercut cheapest competitor by %
+         *     * `MATCH_LOWEST` - Match cheapest competitor
+         *     * `STAY_ABOVE_FLOOR` - Hold at margin floor plus %
+         * @enum {string}
+         */
+        StrategyEnum: "BEAT_LOWEST_PCT" | "MATCH_LOWEST" | "STAY_ABOVE_FLOOR";
+        /**
+         * @description * `DEMOSHOP` - DemoShop
+         *     * `TECHBAZAAR` - TechBazaar
+         *     * `WEBHOOK_SINK` - Webhook sink
+         * @enum {string}
+         */
+        TargetEnum: "DEMOSHOP" | "TECHBAZAAR" | "WEBHOOK_SINK";
         /** @description Response payload containing generated one-time Telegram link code. */
         TelegramLinkToken: {
             readonly code: string;
@@ -1496,6 +3172,23 @@ export interface components {
             secret_key?: string;
             subscribed_events?: unknown;
             is_active?: boolean;
+        };
+        WebhookSinkEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly endpoint: string | null;
+            /** @default  */
+            readonly endpoint_name: string;
+            readonly event_name: string;
+            readonly delivery_id: string;
+            readonly headers: unknown;
+            readonly body: string;
+            readonly signature_valid: boolean;
+            readonly signature_error: string;
+            readonly response_status: number;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         YamlValidationInputRequest: {
             config_yaml: string;
@@ -1571,6 +3264,117 @@ export interface operations {
             };
         };
     };
+    v1_auth_api_keys_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                revoked_at?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedServiceApiKeyList"];
+                };
+            };
+        };
+    };
+    v1_auth_api_keys_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceApiKeyCreatedRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ServiceApiKeyCreatedRequest"];
+                "multipart/form-data": components["schemas"]["ServiceApiKeyCreatedRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceApiKeyCreated"];
+                };
+            };
+        };
+    };
+    v1_auth_api_keys_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this service api key. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_auth_demo_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoStatus"];
+                };
+            };
+        };
+    };
+    v1_auth_demo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPairWithUser"];
+                };
+            };
+        };
+    };
     v1_auth_logout_create: {
         parameters: {
             query?: never;
@@ -1610,6 +3414,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserProfile"];
+                };
+            };
+        };
+    };
+    v1_auth_notifications_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreference"][];
+                };
+            };
+        };
+    };
+    v1_auth_notifications_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferenceRequest"][];
+                "application/x-www-form-urlencoded": components["schemas"]["NotificationPreferenceRequest"][];
+                "multipart/form-data": components["schemas"]["NotificationPreferenceRequest"][];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreference"][];
                 };
             };
         };
@@ -1811,6 +3659,79 @@ export interface operations {
             };
         };
     };
+    v1_bot_price_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    v1_bot_repricing_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    v1_bot_repricing_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotPriceDecisionInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BotPriceDecisionInputRequest"];
+                "multipart/form-data": components["schemas"]["BotPriceDecisionInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     v1_bot_summary_retrieve: {
         parameters: {
             query?: never;
@@ -1982,6 +3903,137 @@ export interface operations {
             };
         };
     };
+    v1_catalog_export_xlsx_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    v1_catalog_imports_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedImportJobList"];
+                };
+            };
+        };
+    };
+    v1_catalog_imports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this import job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJob"];
+                };
+            };
+        };
+    };
+    v1_catalog_imports_commit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this import job. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJob"];
+                };
+            };
+        };
+    };
+    v1_catalog_imports_template_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    v1_catalog_imports_upload_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportUploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJob"];
+                };
+            };
+        };
+    };
     v1_catalog_listings_list: {
         parameters: {
             query?: {
@@ -2136,6 +4188,27 @@ export interface operations {
             };
         };
     };
+    v1_catalog_listings_daily_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyAggregate"][];
+                };
+            };
+        };
+    };
     v1_catalog_listings_scrape_now_create: {
         parameters: {
             query?: never;
@@ -2185,6 +4258,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PriceSnapshot"][];
+                };
+            };
+        };
+    };
+    v1_catalog_market_index_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    v1_catalog_matches_list: {
+        parameters: {
+            query?: {
+                competitor?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                product?: string;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `PENDING` - Awaiting review
+                 *     * `CONFIRMED` - Confirmed
+                 *     * `REJECTED` - Not a match
+                 */
+                status?: "CONFIRMED" | "PENDING" | "REJECTED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMatchSuggestionList"];
+                };
+            };
+        };
+    };
+    v1_catalog_matches_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this match suggestion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchSuggestion"];
+                };
+            };
+        };
+    };
+    v1_catalog_matches_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this match suggestion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchSuggestion"];
+                };
+            };
+        };
+    };
+    v1_catalog_matches_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this match suggestion. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchSuggestion"];
                 };
             };
         };
@@ -2341,6 +4535,119 @@ export interface operations {
             };
         };
     };
+    v1_catalog_snapshots_list: {
+        parameters: {
+            query?: {
+                in_stock?: boolean;
+                listing?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /**
+                 * @description * `` - Not quarantined
+                 *     * `PENDING` - Awaiting review
+                 *     * `ACCEPTED` - Accepted by operator
+                 *     * `REJECTED` - Rejected by operator
+                 */
+                quarantine_state?: "" | "ACCEPTED" | "PENDING" | "REJECTED";
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPriceSnapshotDetailList"];
+                };
+            };
+        };
+    };
+    v1_catalog_snapshots_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this price snapshot. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceSnapshotDetail"];
+                };
+            };
+        };
+    };
+    v1_catalog_snapshots_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this price snapshot. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["QuarantineReviewRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["QuarantineReviewRequest"];
+                "multipart/form-data": components["schemas"]["QuarantineReviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceSnapshotDetail"];
+                };
+            };
+        };
+    };
+    v1_catalog_snapshots_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this price snapshot. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["QuarantineReviewRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["QuarantineReviewRequest"];
+                "multipart/form-data": components["schemas"]["QuarantineReviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceSnapshotDetail"];
+                };
+            };
+        };
+    };
     v1_crm_incidents_list: {
         parameters: {
             query?: {
@@ -2350,8 +4657,10 @@ export interface operations {
                  *     * `OUT_OF_STOCK` - Competitor Out of Stock
                  *     * `NEGATIVE_REVIEWS` - Negative Reviews Spike
                  *     * `SELECTOR_BROKEN` - Scraper Selector Broken
+                 *     * `PROMO_STARTED` - Competitor Promotion
+                 *     * `LAYOUT_DRIFT` - Storefront Layout Changed
                  */
-                incident_type?: "NEGATIVE_REVIEWS" | "OUT_OF_STOCK" | "PRICE_DROP" | "SELECTOR_BROKEN";
+                incident_type?: "LAYOUT_DRIFT" | "NEGATIVE_REVIEWS" | "OUT_OF_STOCK" | "PRICE_DROP" | "PROMO_STARTED" | "SELECTOR_BROKEN";
                 listing?: string;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
@@ -2565,6 +4874,379 @@ export interface operations {
             };
         };
     };
+    v1_crm_price_changes_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                product?: string;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `MANUAL` - Manual
+                 *     * `AI` - AI recommendation
+                 *     * `RULE` - Repricing rule
+                 *     * `BOT` - Telegram bot
+                 *     * `IMPORT` - Bulk import
+                 */
+                source?: "AI" | "BOT" | "IMPORT" | "MANUAL" | "RULE";
+                /**
+                 * @description * `PENDING_APPROVAL` - Pending approval
+                 *     * `APPLIED` - Applied
+                 *     * `REJECTED` - Rejected
+                 *     * `ROLLED_BACK` - Rolled back
+                 */
+                status?: "APPLIED" | "PENDING_APPROVAL" | "REJECTED" | "ROLLED_BACK";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPriceChangeLogList"];
+                };
+            };
+        };
+    };
+    v1_crm_price_changes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this price change log. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceChangeLog"];
+                };
+            };
+        };
+    };
+    v1_crm_price_changes_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this price change log. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PriceChangeDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PriceChangeDecisionRequest"];
+                "multipart/form-data": components["schemas"]["PriceChangeDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceChangeLog"];
+                };
+            };
+        };
+    };
+    v1_crm_price_changes_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this price change log. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PriceChangeDecisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PriceChangeDecisionRequest"];
+                "multipart/form-data": components["schemas"]["PriceChangeDecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceChangeLog"];
+                };
+            };
+        };
+    };
+    v1_crm_price_changes_rollback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this price change log. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceChangeLog"];
+                };
+            };
+        };
+    };
+    v1_crm_price_changes_propose_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceChangeProposeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PriceChangeProposeRequest"];
+                "multipart/form-data": components["schemas"]["PriceChangeProposeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceChangeLog"];
+                };
+            };
+        };
+    };
+    v1_crm_repricing_rules_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRepricingRuleList"];
+                };
+            };
+        };
+    };
+    v1_crm_repricing_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepricingRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RepricingRuleRequest"];
+                "multipart/form-data": components["schemas"]["RepricingRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepricingRule"];
+                };
+            };
+        };
+    };
+    v1_crm_repricing_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this repricing rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepricingRule"];
+                };
+            };
+        };
+    };
+    v1_crm_repricing_rules_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this repricing rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepricingRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RepricingRuleRequest"];
+                "multipart/form-data": components["schemas"]["RepricingRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepricingRule"];
+                };
+            };
+        };
+    };
+    v1_crm_repricing_rules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this repricing rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_crm_repricing_rules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this repricing rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRepricingRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRepricingRuleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedRepricingRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepricingRule"];
+                };
+            };
+        };
+    };
+    v1_crm_repricing_rules_preview_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this repricing rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePreview"][];
+                };
+            };
+        };
+    };
+    v1_crm_repricing_rules_run_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this repricing rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPriceChangeLogList"];
+                };
+            };
+        };
+    };
     v1_health_retrieve: {
         parameters: {
             query?: never;
@@ -2599,8 +5281,10 @@ export interface operations {
                  *     * `NOTION` - Notion Digest
                  *     * `WEBHOOK` - Signed Webhook
                  *     * `TELEGRAM` - Telegram Alert
+                 *     * `DISCORD` - Discord Embed
+                 *     * `EMAIL` - Email Digest
                  */
-                provider?: "GITHUB_ISSUE" | "GITHUB_YAML" | "GOOGLE_SHEETS" | "NOTION" | "TELEGRAM" | "WEBHOOK";
+                provider?: "DISCORD" | "EMAIL" | "GITHUB_ISSUE" | "GITHUB_YAML" | "GOOGLE_SHEETS" | "NOTION" | "TELEGRAM" | "WEBHOOK";
                 /** @description A search term. */
                 search?: string;
                 /**
@@ -2835,6 +5519,34 @@ export interface operations {
             };
         };
     };
+    v1_integrations_webhooks_rotate_secret_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this webhook endpoint. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SecretRotationRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SecretRotationRequest"];
+                "multipart/form-data": components["schemas"]["SecretRotationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecretRotationResult"];
+                };
+            };
+        };
+    };
     v1_integrations_webhooks_test_ping_create: {
         parameters: {
             query?: never;
@@ -2853,6 +5565,551 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrationDeliveryLog"];
+                };
+            };
+        };
+    };
+    v1_ops_audit_events_list: {
+        parameters: {
+            query?: {
+                action?: string;
+                actor_label?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description A search term. */
+                search?: string;
+                target_type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAuditEventList"];
+                };
+            };
+        };
+    };
+    v1_ops_audit_events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this audit event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEvent"];
+                };
+            };
+        };
+    };
+    v1_ops_metrics_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    v1_ops_status_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    v1_sandbox_chaos_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosConfig"][];
+                };
+            };
+        };
+    };
+    v1_sandbox_chaos_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target: "DEMOSHOP" | "TECHBAZAAR" | "WEBHOOK_SINK";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosConfig"];
+                };
+            };
+        };
+    };
+    v1_sandbox_chaos_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target: "DEMOSHOP" | "TECHBAZAAR" | "WEBHOOK_SINK";
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChaosConfigRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChaosConfigRequest"];
+                "multipart/form-data": components["schemas"]["PatchedChaosConfigRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosConfig"];
+                };
+            };
+        };
+    };
+    v1_sandbox_chaos_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target: "DEMOSHOP" | "TECHBAZAAR" | "WEBHOOK_SINK";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosConfig"];
+                };
+            };
+        };
+    };
+    v1_sandbox_chaos_apply_preset_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChaosPresetInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChaosPresetInputRequest"];
+                "multipart/form-data": components["schemas"]["ChaosPresetInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosConfig"][];
+                };
+            };
+        };
+    };
+    v1_sandbox_chaos_presets_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosPreset"][];
+                };
+            };
+        };
+    };
+    v1_sandbox_sink_events_list: {
+        parameters: {
+            query?: {
+                endpoint?: string;
+                event_name?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                response_status?: number;
+                /** @description A search term. */
+                search?: string;
+                signature_valid?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedWebhookSinkEventList"];
+                };
+            };
+        };
+    };
+    v1_sandbox_sink_events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this webhook sink event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSinkEvent"];
+                };
+            };
+        };
+    };
+    v1_sandbox_sink_events_replay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this webhook sink event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayResult"];
+                };
+            };
+        };
+    };
+    v1_sandbox_sink_events_clear_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_scrapers_batches_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /**
+                 * @description * `LISTINGS` - Selected listings
+                 *     * `COMPETITOR` - Competitor
+                 *     * `CATEGORY` - Product category
+                 *     * `ALL` - All active listings
+                 */
+                scope?: "ALL" | "CATEGORY" | "COMPETITOR" | "LISTINGS";
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedScrapeBatchList"];
+                };
+            };
+        };
+    };
+    v1_scrapers_batches_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScrapeBatchCreateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScrapeBatchCreateRequest"];
+                "multipart/form-data": components["schemas"]["ScrapeBatchCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrapeBatch"];
+                };
+            };
+        };
+    };
+    v1_scrapers_batches_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this scrape batch. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScrapeBatch"];
+                };
+            };
+        };
+    };
+    v1_scrapers_healing_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                profile?: string;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `HEURISTIC` - DOM heuristic
+                 *     * `GEMINI` - Gemini
+                 */
+                source?: "GEMINI" | "HEURISTIC";
+                /**
+                 * @description * `PENDING` - Pending review
+                 *     * `APPLIED` - Applied
+                 *     * `REJECTED` - Rejected
+                 */
+                status?: "APPLIED" | "PENDING" | "REJECTED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSelectorHealingProposalList"];
+                };
+            };
+        };
+    };
+    v1_scrapers_healing_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this selector healing proposal. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectorHealingProposal"];
+                };
+            };
+        };
+    };
+    v1_scrapers_healing_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this selector healing proposal. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HealingApproveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HealingApproveRequest"];
+                "multipart/form-data": components["schemas"]["HealingApproveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectorHealingProposal"];
+                };
+            };
+        };
+    };
+    v1_scrapers_healing_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this selector healing proposal. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectorHealingProposal"];
+                };
+            };
+        };
+    };
+    v1_scrapers_playground_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SelectorPlaygroundRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SelectorPlaygroundRequestRequest"];
+                "multipart/form-data": components["schemas"]["SelectorPlaygroundRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectorPlaygroundResponse"];
                 };
             };
         };
@@ -3039,6 +6296,28 @@ export interface operations {
             };
         };
     };
+    v1_scrapers_profiles_reset_circuit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this scraper profile. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScraperProfile"];
+                };
+            };
+        };
+    };
     v1_scrapers_profiles_run_discovery_create: {
         parameters: {
             query?: never;
@@ -3102,8 +6381,10 @@ export interface operations {
                  *     * `SUCCESS` - Success
                  *     * `SELECTOR_BROKEN` - Selector Broken
                  *     * `FAILED` - Failed
+                 *     * `CIRCUIT_OPEN` - Skipped (circuit open)
+                 *     * `QUARANTINED` - Price quarantined
                  */
-                status?: "FAILED" | "QUEUED" | "RUNNING" | "SELECTOR_BROKEN" | "SUCCESS";
+                status?: "CIRCUIT_OPEN" | "FAILED" | "QUARANTINED" | "QUEUED" | "RUNNING" | "SELECTOR_BROKEN" | "SUCCESS";
                 /**
                  * @description * `USER` - User
                  *     * `SCHEDULE` - Schedule
