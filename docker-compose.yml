@@ -1,0 +1,93 @@
+# Production-like stack. Quick start: cp .env.example .env && docker compose up --build
+name: marketpulse
+
+x-app-env: &app-env
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8080}
+  DATABASE_URL: postgres://marketpulse:${POSTGRES_PASSWORD:-marketpulse}@postgres:5432/marketpulse
+  REDIS_URL: redis://redis:6379/0
+  BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:-}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
+  DEMO_MODE: ${DEMO_MODE:-false}
+  SANDBOX_BASE_URL: http://web:8000
+  DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-false}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+  GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+  GITHUB_REPO: ${GITHUB_REPO:-}
+  DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  EMAIL_HOST: ${EMAIL_HOST:-}
+  EMAIL_PORT: ${EMAIL_PORT:-1025}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: marketpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketpulse}
+      POSTGRES_DB: marketpulse
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketpulse"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: {context: ., target: web}
+    environment: *app-env
+    command: sh -c "python manage.py migrate --noinput && python manage.py seed_demo"
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: "no"
+
+  web:
+    build: {context: ., target: web}
+    environment: *app-env
+    volumes: [media:/app/backend/media]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  worker:
+    build: {context: ., target: worker}
+    environment: *app-env
+    volumes: [media:/app/backend/media]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  bot:
+    build: {context: ., target: bot}
+    profiles: [bot]
+    environment:
+      <<: *app-env
+      DJANGO_API_BASE_URL: http://web:8000
+    depends_on: [web]
+
+  nginx:
+    build: {context: ., target: nginx}
+    ports: ["${HTTP_PORT:-8080}:80"]
+    volumes: [media:/srv/media:ro]
+    depends_on: [web]
+
+  # Catches the weekly digest and other outgoing mail: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    profiles: [dev]
+    ports: ["8025:8025"]
+
+volumes:
+  pgdata:
+  redisdata:
+  media:

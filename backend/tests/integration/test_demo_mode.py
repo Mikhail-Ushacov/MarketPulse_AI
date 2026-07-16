@@ -56,3 +56,9 @@ def test_demo_user_cannot_sign_in_with_a_password() -> None:
 def test_reset_demo_refuses_outside_demo_mode() -> None:
     with pytest.raises(CommandError):
         call_command("reset_demo")
+
+
+def test_api_reference_page_is_served() -> None:
+    response = APIClient().get("/api/docs/")
+    assert response.status_code == 200
+    assert b"api-reference" in response.content

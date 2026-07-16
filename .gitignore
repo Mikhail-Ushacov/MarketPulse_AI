@@ -17,3 +17,7 @@ frontend/dist/
 htmlcov/
 .github/modernize/
 *.egg-info/
+
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/

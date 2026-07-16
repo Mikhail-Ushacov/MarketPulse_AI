@@ -1,5 +1,7 @@
 """Deterministic test settings for pytest and mypy django-stubs."""
 
+import os
+
 from config.settings.base import *  # noqa: F403
 
 DEBUG = False
@@ -12,6 +14,12 @@ DATABASES = {
         "NAME": ":memory:",
     }
 }
+
+# CI runs the suite a second time against Postgres by setting TEST_DATABASE_URL.
+if os.environ.get("TEST_DATABASE_URL"):
+    import dj_database_url
+
+    DATABASES["default"] = dj_database_url.parse(os.environ["TEST_DATABASE_URL"])  # type: ignore[assignment]
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 

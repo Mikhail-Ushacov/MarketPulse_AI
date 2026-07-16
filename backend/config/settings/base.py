@@ -218,7 +218,12 @@ TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_DEFAULT_CHAT_ID = os.environ.get("TELEGRAM_DEFAULT_CHAT_ID", "")
 # Django 6.1 replaces the EMAIL_* settings with MAILERS. Mailpit listens on 1025 locally.
 _MAILER: dict[str, object] = {
-    "BACKEND": os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+    "BACKEND": os.environ.get(
+        "EMAIL_BACKEND",
+        "django.core.mail.backends.smtp.EmailBackend"
+        if os.environ.get("EMAIL_HOST")
+        else "django.core.mail.backends.console.EmailBackend",
+    )
 }
 if os.environ.get("EMAIL_HOST"):
     _MAILER["OPTIONS"] = {
