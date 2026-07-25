@@ -30,3 +30,22 @@
 - **Дедуплікація GitHub Issues:** при `SelectorNotFoundError` рахується SHA-256 fingerprint (`profile:selector_name:selector_value`), що гарантує один відкритий Issue на одну поломку (наступні падіння додають коментар).
 - **Gemini Margin Guardrail:** `AIRecommendation` додатково перевіряє запропоновану LLM ціну проти `cost_price * (1 + min_margin_pct / 100)` і позначає прапорець `respects_margin_floor`.
 - **Single-flight JWT Refresh на Frontend:** `openapi-fetch` middleware у `frontend/src/api/client.ts` клонує запити в `onRequest` та об'єднує паралельні `401` у єдиний запит оновлення токена.
+
+## 8. Процеси та розгортання
+
+- `web` (gunicorn `gthread`, без браузера), `worker` (Huey + Chromium для Playwright), `bot`
+  (aiogram, спілкується лише з `web`) і `nginx` (SPA, статика, проксі, ліміти запитів).
+  Образ `web` лишається малим, а Chromium потрібен тільки воркеру.
+- Локально — SQLite (WAL) і `SqliteHuey`; у `settings/prod.py` — Postgres (`DATABASE_URL`) і
+  Redis (`REDIS_URL`) для кешу та Huey. `SqliteHuey` не можна ділити між контейнерами.
+- Сирі знімки цін зберігаються 90 днів, далі нічна задача згортає їх у `PriceDailyAggregate`.
+
+## 9. Якість даних і самовідновлення
+
+- Ціна, що різко відхиляється від історії лістингу (robust z-score за MAD), потрапляє в
+  карантин замість створення хибного інциденту.
+- Коли селектор ламається, спершу працює евристика без ШІ (вузол з останньою відомою ціною),
+  потім Gemini. Кандидата приймають лише після перевірки на збереженому DOM і в межах ±40 %
+  від останньої ціни. Результат — YAML-diff для погодження людиною.
+- Кожна зміна наших цін — запис `PriceChangeLog`; мінімальна маржа обов'язкова, обхід лише
+  адміном із причиною в журналі аудиту.

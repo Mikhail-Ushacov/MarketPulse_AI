@@ -1,0 +1,15 @@
+meta {
+  name: List products (JWT)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/catalog/products/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

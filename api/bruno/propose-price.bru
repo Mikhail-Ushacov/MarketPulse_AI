@@ -1,0 +1,23 @@
+meta {
+  name: Propose price change
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/crm/price-changes/propose/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Idempotency-Key: {{$guid}}
+}
+
+body:json {
+  { "product": "<product uuid>", "new_price": "4290.00", "reason": "Match the cheapest competitor" }
+}
