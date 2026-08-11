@@ -13,6 +13,7 @@ import { useAuthStore } from "@/stores/authStore";
 const schema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
+  otp: z.string().optional(),
 });
 type LoginForm = z.infer<typeof schema>;
 type Tokens = { access: string; refresh: string; user: components["schemas"]["UserProfile"] };
@@ -22,6 +23,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { accessToken, setSession } = useAuthStore();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [needsOtp, setNeedsOtp] = useState(false);
   const {
     register,
     handleSubmit,
@@ -41,8 +43,18 @@ export function LoginPage() {
 
   async function onSubmit(values: LoginForm) {
     setServerError(null);
-    const { data, error } = await api.POST("/api/v1/auth/token/", { body: values });
+    const body = { ...values, otp: values.otp || undefined };
+    const { data, error } = await api.POST("/api/v1/auth/token/", { body });
     if (error || !data) {
+      const code = (error as { code?: string } | undefined)?.code;
+      if (code === "OTP_REQUIRED") {
+        setNeedsOtp(true);
+        return;
+      }
+      if (code === "OTP_INVALID") {
+        setServerError(t("login.otpInvalid", "That code is not valid"));
+        return;
+      }
       setServerError(extractApiErrorMessage(error, t("login.invalid", "Invalid username or password")));
       return;
     }
@@ -77,6 +89,11 @@ export function LoginPage() {
           <Field label={t("login.password", "Password")}>
             <Input type="password" {...register("password")} autoComplete="current-password" aria-invalid={Boolean(errors.password)} />
           </Field>
+          {needsOtp ? (
+            <Field label={t("login.otp", "Authenticator or recovery code")}>
+              <Input {...register("otp")} autoFocus inputMode="numeric" autoComplete="one-time-code" />
+            </Field>
+          ) : null}
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? t("login.submitting", "Signing in…") : t("login.submit", "Sign in")}
           </Button>

@@ -17,12 +17,18 @@ from apps.accounts.models import (
     TelegramLinkToken,
     User,
 )
+from apps.accounts.two_factor import (
+    OtpRequiredError,
+    has_active_totp,
+    verify_login_code,
+)
 
 
 class UserProfileSerializer(serializers.ModelSerializer[User]):
     """Read-only user profile exposed to authenticated frontend clients."""
 
     telegram_linked = serializers.SerializerMethodField()
+    two_factor_enabled = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -35,15 +41,24 @@ class UserProfileSerializer(serializers.ModelSerializer[User]):
             "role",
             "telegram_username",
             "telegram_linked",
+            "two_factor_enabled",
         )
         read_only_fields = fields
 
     def get_telegram_linked(self, obj: User) -> bool:
         return obj.telegram_chat_id is not None
 
+    def get_two_factor_enabled(self, obj: User) -> bool:
+        return has_active_totp(obj)
+
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Issue JWT pair enriched with role claim and user profile payload."""
+    """Issue JWT pair enriched with role claim and user profile payload.
+
+    Users with an active authenticator must also send `otp` (TOTP or recovery code).
+    """
+
+    otp = serializers.CharField(required=False, write_only=True, allow_blank=True)
 
     @classmethod
     def get_token(cls, user: AuthUser) -> Token:
@@ -54,8 +69,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        otp = attrs.pop("otp", "")
         base_data = super().validate(attrs)
         assert isinstance(self.user, User)
+        if has_active_totp(self.user):
+            if not otp:
+                raise OtpRequiredError
+            verify_login_code(self.user, otp)
         return {
             **base_data,
             "user": UserProfileSerializer(self.user).data,
@@ -145,3 +165,28 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer[NotificationP
 
 class DemoStatusSerializer(serializers.Serializer[dict[str, Any]]):
     enabled = serializers.BooleanField()
+
+
+class TwoFactorStatusSerializer(serializers.Serializer[dict[str, Any]]):
+    enabled = serializers.BooleanField()
+    recovery_codes_left = serializers.IntegerField()
+
+
+class TwoFactorSetupSerializer(serializers.Serializer[dict[str, Any]]):
+    secret = serializers.CharField()
+    otpauth_uri = serializers.CharField()
+    qr_svg = serializers.CharField()
+
+
+class OtpCodeSerializer(serializers.Serializer[dict[str, Any]]):
+    code = serializers.CharField(max_length=32)
+
+
+class RecoveryCodesSerializer(serializers.Serializer[dict[str, Any]]):
+    recovery_codes = serializers.ListField(child=serializers.CharField())
+
+
+class SessionSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.IntegerField()
+    created_at = serializers.DateTimeField()
+    expires_at = serializers.DateTimeField()

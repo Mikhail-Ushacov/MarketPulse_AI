@@ -14,6 +14,7 @@ from apps.catalog.views import (
     PriceSnapshotViewSet,
     ProductViewSet,
 )
+from apps.catalog.watchlist_views import WatchlistViewSet
 
 API_NAMESPACE = "catalog"
 URL_PREFIX = "api/v1/catalog/"
@@ -25,6 +26,7 @@ VIEWSETS = (
     ("snapshots", PriceSnapshotViewSet, "snapshot"),
     ("imports", ImportJobViewSet, "import-job"),
     ("matches", MatchSuggestionViewSet, "match-suggestion"),
+    ("watchlist", WatchlistViewSet, "watchlist"),
 )
 
 urlpatterns = [

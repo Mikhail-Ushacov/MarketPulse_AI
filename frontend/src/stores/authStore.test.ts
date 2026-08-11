@@ -19,6 +19,7 @@ describe("authStore", () => {
         role: "ADMIN",
         telegram_username: "",
         telegram_linked: false,
+    two_factor_enabled: false,
       },
     });
 

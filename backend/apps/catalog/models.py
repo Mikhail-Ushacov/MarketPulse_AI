@@ -223,3 +223,23 @@ class PriceDailyAggregate(models.Model):
 
     def __str__(self) -> str:
         return f"{self.listing_id} {self.day}"
+
+
+class WatchlistItem(UUIDTimestampedModel):
+    """A SKU a user follows closely, with their own undercut threshold."""
+
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="watchlist_items"
+    )
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="watchers")
+    # Flag the item once the cheapest competitor is this many percent below our price.
+    threshold_pct = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("5.00"))
+
+    class Meta:
+        ordering = ("product__sku",)
+        constraints = (
+            models.UniqueConstraint(fields=("user", "product"), name="uq_watchlist_user_product"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.product_id}"

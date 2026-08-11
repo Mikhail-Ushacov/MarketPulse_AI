@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { send } from "@/api/client";
 import { toastError, useNotificationPrefs, useSaveNotificationPrefs, type NotificationPref } from "@/api/hooks";
+import { SecurityPanel } from "@/features/settings/SecurityPanel";
 import { Switch } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, Notice, PageHeader, Select } from "@/components/ui/primitives";
 import { applyTheme, useThemeStore, type ThemeChoice } from "@/lib/theme";
@@ -76,6 +77,8 @@ export default function SettingsPage() {
         ))}
         <div className="flex justify-end px-4 py-3"><Button disabled={save.isPending} onClick={() => save.mutate(draft)}>{t("common.save", "Save")}</Button></div>
       </Card>
+
+      <SecurityPanel />
 
       <Card>
         <CardHeader title="Telegram" description={t("settings.telegramHint", "Link the bot to approve price changes from chat")} />

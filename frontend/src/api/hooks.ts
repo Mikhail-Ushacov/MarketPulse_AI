@@ -633,3 +633,53 @@ declare module "@tanstack/react-query" {
     defaultError: Error;
   }
 }
+
+// ---- watchlist --------------------------------------------------------------------
+
+export type WatchlistItem = S["WatchlistItem"];
+
+export const useWatchlist = () =>
+  useQuery({
+    queryKey: ["watchlist"],
+    queryFn: () => get<WatchlistItem[]>("/api/v1/catalog/watchlist/"),
+  });
+
+export function useAddWatch() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (v: { product: string; threshold_pct?: string }) =>
+      send<WatchlistItem>("POST", "/api/v1/catalog/watchlist/", v),
+    onSuccess: () => invalidate("watchlist"),
+    onError: toastError,
+  });
+}
+
+export function useRemoveWatch() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) => send<void>("DELETE", `/api/v1/catalog/watchlist/${id}/`),
+    onSuccess: () => invalidate("watchlist"),
+    onError: toastError,
+  });
+}
+
+// ---- two-factor and sessions --------------------------------------------------------
+
+export type TwoFactorStatus = S["TwoFactorStatus"];
+export type TwoFactorSetup = S["TwoFactorSetup"];
+export type Session = S["Session"];
+
+export const useTwoFactor = () =>
+  useQuery({ queryKey: ["two-factor"], queryFn: () => get<TwoFactorStatus>("/api/v1/auth/2fa/") });
+
+export const useSessions = () =>
+  useQuery({ queryKey: ["sessions"], queryFn: () => get<Session[]>("/api/v1/auth/sessions/") });
+
+export function useRevokeSession() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: number) => send<void>("DELETE", `/api/v1/auth/sessions/${id}/`),
+    onSuccess: () => invalidate("sessions"),
+    onError: toastError,
+  });
+}

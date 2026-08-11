@@ -8,6 +8,7 @@ from django.conf import settings
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, mixins, status, viewsets
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -15,19 +16,26 @@ from rest_framework.serializers import BaseSerializer
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from apps.accounts import two_factor
 from apps.accounts.models import NotificationPreference, ServiceApiKey, TelegramLinkToken, User
 from apps.accounts.serializers import (
     CustomTokenObtainPairSerializer,
     DemoStatusSerializer,
     LogoutSerializer,
     NotificationPreferenceSerializer,
+    OtpCodeSerializer,
+    RecoveryCodesSerializer,
     ServiceApiKeyCreatedSerializer,
     ServiceApiKeySerializer,
+    SessionSerializer,
     TelegramLinkTokenSerializer,
     TokenPairWithUserSerializer,
+    TwoFactorSetupSerializer,
+    TwoFactorStatusSerializer,
     UserProfileSerializer,
 )
 from apps.common.audit import record_audit
@@ -112,6 +120,75 @@ def _preferences_for(request: Request) -> list[NotificationPreference]:
         stored.get(channel) or NotificationPreference(user=user, channel=channel)
         for channel in NotificationPreference.Channel.values
     ]
+
+
+class TwoFactorView(APIView):
+    """Authenticator-app enrolment: status, setup, confirm, disable."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(responses=TwoFactorStatusSerializer)
+    def get(self, request: Request) -> Response:
+        device = getattr(cast(User, request.user), "totp_device", None)
+        if device is None or not device.is_active:
+            return Response({"enabled": False, "recovery_codes_left": 0})
+        return Response({"enabled": True, "recovery_codes_left": len(device.recovery_hashes)})
+
+    @extend_schema(request=None, responses=TwoFactorSetupSerializer)
+    def post(self, request: Request) -> Response:
+        device, uri, svg = two_factor.begin_enrolment(cast(User, request.user))
+        return Response({"secret": device.secret, "otpauth_uri": uri, "qr_svg": svg})
+
+    @extend_schema(request=OtpCodeSerializer, responses=RecoveryCodesSerializer)
+    def put(self, request: Request) -> Response:
+        serializer = OtpCodeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        codes = two_factor.confirm_enrolment(
+            cast(User, request.user), serializer.validated_data["code"]
+        )
+        record_audit("auth.2fa_enabled", request=request)
+        return Response({"recovery_codes": codes})
+
+    @extend_schema(request=OtpCodeSerializer, responses={204: None})
+    def delete(self, request: Request) -> Response:
+        serializer = OtpCodeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        two_factor.disable(cast(User, request.user), serializer.validated_data["code"])
+        record_audit("auth.2fa_disabled", request=request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SessionViewSet(viewsets.ViewSet):
+    """Refresh tokens that are still usable for the caller. Revoking one signs that device out."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def _active(self, request: Request) -> list[OutstandingToken]:
+        revoked = BlacklistedToken.objects.values("token_id")
+        return list(
+            OutstandingToken.objects.filter(
+                user=cast(User, request.user), expires_at__gt=timezone.now()
+            )
+            .exclude(id__in=revoked)
+            .order_by("-created_at")
+        )
+
+    @extend_schema(responses=SessionSerializer(many=True))
+    def list(self, request: Request) -> Response:
+        rows = [
+            {"id": t.id, "created_at": t.created_at, "expires_at": t.expires_at}
+            for t in self._active(request)
+        ]
+        return Response(rows)
+
+    @extend_schema(request=None, responses={204: None})
+    def destroy(self, request: Request, pk: str) -> Response:
+        token = next((t for t in self._active(request) if str(t.id) == pk), None)
+        if token is None:
+            raise NotFound("Session not found or already revoked.")
+        BlacklistedToken.objects.get_or_create(token=token)
+        record_audit("auth.session_revoked", request=request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class UserDirectoryView(generics.ListAPIView[User]):

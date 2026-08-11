@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/2fa/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Authenticator-app enrolment: status, setup, confirm, disable. */
+        get: operations["v1_auth_2fa_retrieve"];
+        /** @description Authenticator-app enrolment: status, setup, confirm, disable. */
+        put: operations["v1_auth_2fa_update"];
+        /** @description Authenticator-app enrolment: status, setup, confirm, disable. */
+        post: operations["v1_auth_2fa_create"];
+        /** @description Authenticator-app enrolment: status, setup, confirm, disable. */
+        delete: operations["v1_auth_2fa_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/api-keys/": {
         parameters: {
             query?: never;
@@ -138,6 +158,40 @@ export interface paths {
         put: operations["v1_auth_notifications_update"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Refresh tokens that are still usable for the caller. Revoking one signs that device out. */
+        get: operations["v1_auth_sessions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Refresh tokens that are still usable for the caller. Revoking one signs that device out. */
+        delete: operations["v1_auth_sessions_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -768,6 +822,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/watchlist/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The caller's own watchlist. Other users' items are never visible. */
+        get: operations["v1_catalog_watchlist_list"];
+        put?: never;
+        /** @description The caller's own watchlist. Other users' items are never visible. */
+        post: operations["v1_catalog_watchlist_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/watchlist/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description The caller's own watchlist. Other users' items are never visible. */
+        delete: operations["v1_catalog_watchlist_destroy"];
+        options?: never;
+        head?: never;
+        /** @description The caller's own watchlist. Other users' items are never visible. */
+        patch: operations["v1_catalog_watchlist_partial_update"];
         trace?: never;
     };
     "/api/v1/crm/incidents/": {
@@ -1890,8 +1980,13 @@ export interface components {
             base_url: string;
             is_active?: boolean;
         };
-        /** @description Issue JWT pair enriched with role claim and user profile payload. */
+        /**
+         * @description Issue JWT pair enriched with role claim and user profile payload.
+         *
+         *     Users with an active authenticator must also send `otp` (TOTP or recovery code).
+         */
         CustomTokenObtainPairRequest: {
+            otp?: string;
             username: string;
             password: string;
         };
@@ -2119,6 +2214,9 @@ export interface components {
          * @enum {string}
          */
         OriginEnum: "url" | "html";
+        OtpCodeRequest: {
+            code: string;
+        };
         /**
          * @description * `operational` - operational
          *     * `degraded` - degraded
@@ -2485,6 +2583,12 @@ export interface components {
             schedule_cron?: string;
             is_enabled?: boolean;
         };
+        PatchedWatchlistItemRequest: {
+            /** Format: uuid */
+            product?: string;
+            /** Format: decimal */
+            threshold_pct?: string;
+        };
         PatchedWebhookEndpointRequest: {
             name?: string;
             /** Format: uri */
@@ -2766,6 +2870,9 @@ export interface components {
          * @enum {string}
          */
         RecommendedActionEnum: "MATCH_PRICE" | "HOLD_PRICE" | "HIGHLIGHT_VALUE" | "FIX_SELECTOR";
+        RecoveryCodes: {
+            recovery_codes: string[];
+        };
         ReplayResult: {
             status: number;
             detail: string;
@@ -3066,6 +3173,13 @@ export interface components {
             /** Format: date-time */
             expires_at?: string | null;
         };
+        Session: {
+            id: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         /**
          * @description * `LOW` - Low
          *     * `MEDIUM` - Medium
@@ -3135,6 +3249,15 @@ export interface components {
          * @enum {string}
          */
         TriggeredByEnum: "USER" | "SCHEDULE" | "BOT";
+        TwoFactorSetup: {
+            secret: string;
+            otpauth_uri: string;
+            qr_svg: string;
+        };
+        TwoFactorStatus: {
+            enabled: boolean;
+            recovery_codes_left: number;
+        };
         /** @description Read-only user profile exposed to authenticated frontend clients. */
         UserProfile: {
             readonly id: number;
@@ -3150,6 +3273,35 @@ export interface components {
             readonly role: components["schemas"]["RoleEnum"];
             readonly telegram_username: string;
             readonly telegram_linked: boolean;
+            readonly two_factor_enabled: boolean;
+        };
+        WatchlistItem: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            product: string;
+            readonly sku: string;
+            readonly title: string;
+            readonly currency: string;
+            /** Format: decimal */
+            readonly our_price: string;
+            /** Format: decimal */
+            threshold_pct?: string;
+            /** Format: double */
+            readonly cheapest_price: number | null;
+            readonly cheapest_competitor: string | null;
+            /**
+             * Format: double
+             * @description Positive means the cheapest competitor is below our price.
+             */
+            readonly gap_pct: number | null;
+            readonly triggered: boolean;
+        };
+        WatchlistItemRequest: {
+            /** Format: uuid */
+            product: string;
+            /** Format: decimal */
+            threshold_pct?: string;
         };
         WebhookEndpoint: {
             /** Format: uuid */
@@ -3261,6 +3413,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AIRecommendation"];
                 };
+            };
+        };
+    };
+    v1_auth_2fa_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorStatus"];
+                };
+            };
+        };
+    };
+    v1_auth_2fa_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtpCodeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OtpCodeRequest"];
+                "multipart/form-data": components["schemas"]["OtpCodeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+        };
+    };
+    v1_auth_2fa_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetup"];
+                };
+            };
+        };
+    };
+    v1_auth_2fa_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3459,6 +3692,45 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NotificationPreference"][];
                 };
+            };
+        };
+    };
+    v1_auth_sessions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"][];
+                };
+            };
+        };
+    };
+    v1_auth_sessions_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4644,6 +4916,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PriceSnapshotDetail"];
+                };
+            };
+        };
+    };
+    v1_catalog_watchlist_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistItem"][];
+                };
+            };
+        };
+    };
+    v1_catalog_watchlist_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchlistItemRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["WatchlistItemRequest"];
+                "multipart/form-data": components["schemas"]["WatchlistItemRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistItem"];
+                };
+            };
+        };
+    };
+    v1_catalog_watchlist_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_catalog_watchlist_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedWatchlistItemRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedWatchlistItemRequest"];
+                "multipart/form-data": components["schemas"]["PatchedWatchlistItemRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistItem"];
                 };
             };
         };

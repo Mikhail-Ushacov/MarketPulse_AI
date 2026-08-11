@@ -188,3 +188,39 @@ SEVERITY_ORDER = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
 def severity_at_least(severity: str, minimum: str) -> bool:
     return SEVERITY_ORDER.index(severity) >= SEVERITY_ORDER.index(minimum)
+
+
+RECOVERY_CODE_COUNT = 8
+
+
+def hash_recovery_code(code: str) -> str:
+    return hashlib.sha256(code.strip().lower().encode("utf-8")).hexdigest()
+
+
+class TotpDevice(UUIDTimestampedModel):
+    """Authenticator-app second factor. Inactive until the first code is confirmed."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="totp_device")
+    secret = models.CharField(max_length=64)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    # SHA-256 digests of unused recovery codes; a code is removed when spent.
+    recovery_hashes = models.JSONField(default=list)
+    # Last accepted time-step, so one code cannot be replayed within its window.
+    last_used_step = models.BigIntegerField(default=0)
+
+    def __str__(self) -> str:
+        return f"TOTP({self.user_id}, confirmed={self.confirmed_at is not None})"
+
+    @property
+    def is_active(self) -> bool:
+        return self.confirmed_at is not None
+
+    def issue_recovery_codes(self) -> list[str]:
+        """Replace stored recovery codes and return the plaintext set (shown once)."""
+        codes = [
+            f"{secrets.token_hex(2)}-{secrets.token_hex(2)}-{secrets.token_hex(2)}"
+            for _ in range(RECOVERY_CODE_COUNT)
+        ]
+        self.recovery_hashes = [hash_recovery_code(c) for c in codes]
+        self.save(update_fields=["recovery_hashes", "updated_at"])
+        return codes

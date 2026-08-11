@@ -10,6 +10,15 @@ Reference with request and response schemas: `/api/docs/` (OpenAPI at `/api/sche
   Only a SHA-256 hash is stored, and the full key is shown once. A key carries scopes
   (`catalog:read`, `catalog:write`, `scrapes:write`, `incidents:read`, `exports:read`),
   an optional expiry and its own requests-per-minute limit.
+- **Second factor**: once an authenticator is enrolled (`/api/v1/auth/2fa/`: `POST` to start,
+  `PUT {code}` to confirm and receive eight recovery codes, `DELETE {code}` to turn off), the
+  token endpoint also needs `otp`. Without it the response is `401` with code `OTP_REQUIRED`.
+  A TOTP time step is accepted once, and each recovery code works once.
+- **Sessions**: `GET /api/v1/auth/sessions/` lists the caller's live refresh tokens;
+  `DELETE /api/v1/auth/sessions/<id>/` blacklists one.
+- **Watchlist**: `/api/v1/catalog/watchlist/` is a per-user list of SKUs with a
+  `threshold_pct`. `triggered` turns true when the cheapest active listing is at least that
+  far below our price.
 
 ## Errors
 

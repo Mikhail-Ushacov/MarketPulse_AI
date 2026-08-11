@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useIncidents, useIncidentStats, useMarketIndex, useMetrics, usePriceChanges, useQuarantine } from "@/api/hooks";
+import { WatchlistCard } from "@/features/overview/WatchlistCard";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton, Stat } from "@/components/ui/primitives";
 import { CircuitBadge, SeverityBadge } from "@/components/ui/status";
@@ -118,6 +119,8 @@ export default function OverviewPage() {
           </ul>
         </Card>
       </div>
+
+      <div className="mt-4"><WatchlistCard /></div>
 
       <Card className="mt-4">
         <CardHeader
