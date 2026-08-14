@@ -1,8 +1,9 @@
-import { ArrowLeft, Play, Plus } from "lucide-react";
+import { ArrowLeft, Play, Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { useDeleteListing, usePriceChanges, useProduct, useScrapeNow, type ListingSummary } from "@/api/hooks";
+import { useAddWatch, useDeleteListing, usePriceChanges, useProduct, useRemoveWatch, useScrapeNow, useWatchlist, type ListingSummary } from "@/api/hooks";
+import { WriteButton } from "@/components/ui/WriteButton";
 import { ListingSheet } from "@/features/products/ListingSheet";
 import { PriceChart } from "@/features/products/PriceChart";
 import { Simulator } from "@/features/products/Simulator";
@@ -21,6 +22,9 @@ export default function ProductDetailPage() {
   const changes = usePriceChanges({ product: id });
   const scrape = useScrapeNow();
   const remove = useDeleteListing();
+  const watchlist = useWatchlist();
+  const addWatch = useAddWatch();
+  const removeWatch = useRemoveWatch();
   const [editing, setEditing] = useState<ListingSummary | "new" | null>(null);
 
   if (product.isLoading) return <Skeleton className="h-64 w-full" />;
@@ -33,11 +37,26 @@ export default function ProductDetailPage() {
   const live = p.listings.filter((l) => l.is_active !== false && l.last_in_stock !== false);
   const low = cheapest(live.map((l) => l.last_price));
   const gap = gapPct(ours, low);
+  const watched = watchlist.data?.find((i) => i.product === p.id);
 
   return (
     <div className="space-y-4">
       <Link to="/products" className="inline-flex items-center gap-1 text-xs text-muted hover:text-fg"><ArrowLeft className="h-3 w-3" />{t("product.back", "Back to products")}</Link>
-      <PageHeader title={p.title} description={`${p.sku} · ${p.category}`} />
+      <PageHeader
+        title={p.title}
+        description={`${p.sku} · ${p.category}`}
+        actions={
+          watched ? (
+            <Button variant="outline" size="sm" onClick={() => removeWatch.mutate(watched.id)}>
+              <Star className="h-3.5 w-3.5 fill-warn text-warn" />{t("watchlist.unwatch", "Watching")}
+            </Button>
+          ) : (
+            <WriteButton variant="outline" size="sm" onClick={() => addWatch.mutate({ product: p.id })}>
+              <Star className="h-3.5 w-3.5" />{t("watchlist.watch", "Watch")}
+            </WriteButton>
+          )
+        }
+      />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={t("products.ourPrice", "Our price")} value={formatMoney(ours, p.currency)} hint={`${t("products.cost", "Cost")}: ${formatMoney(cost, p.currency)}`} />

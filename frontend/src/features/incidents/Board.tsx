@@ -43,7 +43,7 @@ function Column({ status, items, onOpen }: { status: IncidentStatus; items: Inci
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
     <section ref={setNodeRef} aria-label={status} className={cn("flex min-h-64 w-64 shrink-0 flex-col rounded-lg border border-line bg-surface-2/60 sm:w-auto sm:flex-1", isOver && "border-accent bg-accent-soft/40")}>
-      <header className="flex items-center justify-between px-3 py-2 text-xs font-medium">
+      <header className="flex items-center justify-between px-3 py-2 text-xs font-medium capitalize">
         {t(`status.${status}`, status.replace("_", " ").toLowerCase())}
         <span className="rounded bg-surface px-1.5 text-[11px] tabular-nums text-muted">{items.length}</span>
       </header>

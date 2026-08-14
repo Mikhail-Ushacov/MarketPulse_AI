@@ -162,6 +162,11 @@ export function AppShell() {
         </header>
 
         <main id="main" className="min-w-0 flex-1 p-4 sm:p-6">
+          {user?.role === "VIEWER" ? (
+            <div className="mb-4 rounded-md border border-line bg-surface-2 px-3 py-2 text-xs text-muted">
+              {t("demo.banner", "Read-only demo. You can browse everything; changes are disabled.")}
+            </div>
+          ) : null}
           <RouteBoundary key={location.pathname}>
             <Suspense fallback={<div className="space-y-3"><Skeleton className="h-8 w-48" /><Skeleton className="h-40 w-full" /></div>}>
               <Outlet />

@@ -1,11 +1,13 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type {
-  ButtonHTMLAttributes,
-  HTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import {
+  useEffect,
+  useRef,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
 
@@ -223,9 +225,30 @@ export function Stat({
 
 /** Table shell with a sticky header and consistent density. Rows are passed as children. */
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
+  const ref = useRef<HTMLTableElement>(null);
+
+  // Below the sm breakpoint CSS turns rows into stacked cards and prints each cell's column
+  // name from data-label. The labels are read from the header so pages do not repeat them.
+  useEffect(() => {
+    const table = ref.current;
+    if (!table) return;
+    const label = () => {
+      const heads = Array.from(table.querySelectorAll("thead th"), (th) => th.textContent ?? "");
+      table.querySelectorAll("tbody tr").forEach((row) => {
+        Array.from(row.children).forEach((cell, i) => {
+          if (heads[i] && cell.getAttribute("data-label") !== heads[i]) cell.setAttribute("data-label", heads[i]);
+        });
+      });
+    };
+    label();
+    const observer = new MutationObserver(label);
+    observer.observe(table, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="overflow-x-auto">
-      <table className={cn("w-full text-left text-xs", className)} {...props} />
+      <table ref={ref} className={cn("table-stack w-full text-left text-xs", className)} {...props} />
     </div>
   );
 }

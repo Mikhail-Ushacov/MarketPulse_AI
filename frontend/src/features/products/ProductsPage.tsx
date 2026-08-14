@@ -14,6 +14,7 @@ import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton, Table, Td
 import { formatMoney } from "@/lib/formatters";
 import { cheapest, gapPct } from "@/lib/pricing";
 import { num } from "@/lib/utils";
+import { WriteButton } from "@/components/ui/WriteButton";
 import { useAuthStore } from "@/stores/authStore";
 
 export default function ProductsPage() {
@@ -50,16 +51,16 @@ export default function ProductsPage() {
               <Download className="h-3.5 w-3.5" />
               {t("products.export", "Excel report")}
             </Button>
-            {canEdit ? (
+            {canEdit || role === "VIEWER" ? (
               <>
-                <Button variant="outline" onClick={() => setImporting(true)}>
+                <WriteButton variant="outline" onClick={() => setImporting(true)}>
                   <Upload className="h-3.5 w-3.5" />
                   {t("products.import", "Import")}
-                </Button>
-                <Button onClick={() => setEditing("new")}>
+                </WriteButton>
+                <WriteButton onClick={() => setEditing("new")}>
                   <Plus className="h-3.5 w-3.5" />
                   {t("products.add", "Add product")}
-                </Button>
+                </WriteButton>
               </>
             ) : null}
           </>

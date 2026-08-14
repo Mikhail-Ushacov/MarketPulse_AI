@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardHeader } from "@/components/ui/primitives";
 import { formatMoney } from "@/lib/formatters";
 import { cheapest, round2, simulate } from "@/lib/pricing";
 import { num } from "@/lib/utils";
+import { WriteButton } from "@/components/ui/WriteButton";
 import { useAuthStore } from "@/stores/authStore";
 
 function Slider({ label, value, min, max, step, onChange, format }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; format: (v: number) => string }) {
@@ -76,7 +77,7 @@ export function Simulator({ product }: { product: Product }) {
             <span className="flex-1" />
             <Button variant="outline" size="sm" onClick={() => { setPrice(ours); setCost(baseCost); setMinMargin(baseMargin); }}>{t("sim.reset", "Reset")}</Button>
             {canPropose && changed ? (
-              <Button
+              <WriteButton
                 size="sm"
                 disabled={propose.isPending}
                 onClick={() =>
@@ -87,7 +88,7 @@ export function Simulator({ product }: { product: Product }) {
                 }
               >
                 {t("sim.propose", "Propose {{price}}", { price: formatMoney(price, currency) })}
-              </Button>
+              </WriteButton>
             ) : null}
           </div>
         </dl>
