@@ -10,6 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions follow 
 - CI matrix on SQLite and Postgres, Playwright smoke and accessibility scan, image publishing,
   Dependabot and CodeQL.
 - API reference at `/api/docs/`, Bruno collection, k6 scenario.
+- Authenticator-app two-factor sign-in with recovery codes, and a session list with revoke.
+- Per-user watchlist with its own undercut threshold, shown on the overview.
+- `uv.lock`; the Docker image installs from it.
+- Responsive tables (stacked cards on phones), tooltips on actions the demo role cannot use.
 - Read-only `VIEWER` role and demo login (`DEMO_MODE`).
 - New console UI with English and Ukrainian, dark theme, command palette, kanban, what-if
   simulator, selector playground, ops metrics, chaos control, webhook sink inspector, API key

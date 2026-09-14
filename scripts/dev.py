@@ -160,8 +160,14 @@ def main() -> None:
         print("\n" + "=" * 64)
         print("MarketPulse AI is running:")
         print("  Frontend Dashboard : http://127.0.0.1:5173")
-        print("  Swagger OpenAPI    : http://127.0.0.1:8000/api/docs/")
+        print("  API reference      : http://127.0.0.1:8000/api/docs/")
         print("  DemoShop Sandbox   : http://127.0.0.1:8000/sandbox/shop/catalog/")
+        if child_env.get("EMAIL_HOST"):
+            print("  Digest emails      : http://127.0.0.1:8025 (Mailpit, if it is running)")
+        else:
+            print("  Digest emails      : printed to this console (EMAIL_HOST is empty)")
+        if child_env.get("METRICS_TOKEN"):
+            print("  Prometheus         : http://127.0.0.1:8000/metrics (Bearer METRICS_TOKEN)")
         print("Press Ctrl+C to stop all services.")
         print("=" * 64 + "\n", flush=True)
 
