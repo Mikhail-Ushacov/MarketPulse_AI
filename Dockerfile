@@ -45,7 +45,12 @@ CMD ["gunicorn", "config.wsgi:application", "-c", "/app/deploy/gunicorn.conf.py"
 # ---- worker: Huey consumer plus Playwright Chromium -------------------------
 FROM runtime AS worker
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN playwright install --with-deps chromium && chmod -R a+rX /ms-playwright
+# The bundled Node driver links against libatomic, which python-slim lacks. Without it
+# `playwright install` dies before it can fetch the browser's own system packages.
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+ && playwright install --with-deps chromium \
+ && chmod -R a+rX /ms-playwright \
+ && rm -rf /var/lib/apt/lists/*
 USER app
 CMD ["python", "manage.py", "run_huey"]
 
