@@ -7,7 +7,6 @@ from datetime import timedelta
 from pathlib import Path
 
 import django_stubs_ext
-from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 django_stubs_ext.monkeypatch()
@@ -31,10 +30,10 @@ def _env_list(name: str, default: str = "") -> list[str]:
 
 
 DEBUG = _env_bool("DJANGO_DEBUG", default=False)
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insecure-key-override-in-env")
-
-if not DEBUG and SECRET_KEY == "dev-insecure-key-override-in-env":
-    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is False.")
+INSECURE_DEV_SECRET_KEY = "dev-insecure-key-override-in-env"
+# The guard against this default lives in settings/prod.py, so local, test and tooling
+# (mypy plugin, pytest-django) can import the settings without a .env file.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", INSECURE_DEV_SECRET_KEY)
 
 ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
 

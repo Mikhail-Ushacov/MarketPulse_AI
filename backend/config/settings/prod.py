@@ -8,9 +8,12 @@ import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 from config.settings.base import *  # noqa: F403
-from config.settings.base import BASE_DIR, _env_bool, _env_list
+from config.settings.base import BASE_DIR, INSECURE_DEV_SECRET_KEY, SECRET_KEY, _env_bool, _env_list
 
 DEBUG = False
+
+if SECRET_KEY == INSECURE_DEV_SECRET_KEY:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set in production.")
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 if not DATABASE_URL:
