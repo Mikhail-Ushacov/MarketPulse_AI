@@ -73,7 +73,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -95,7 +95,7 @@ jobs:
           echo "DJANGO_SECRET_KEY=$(openssl rand -hex 32)" >> .env
           echo "DEMO_MODE=true" >> .env
           docker compose up -d --build --wait
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Smoke test and accessibility scan
