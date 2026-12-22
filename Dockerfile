@@ -61,7 +61,7 @@ WORKDIR /app
 CMD ["python", "-m", "bot.main"]
 
 # ---- nginx: SPA, static files and reverse proxy -----------------------------
-FROM nginx:1.27-alpine AS nginx
+FROM nginx:1.31-alpine AS nginx
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY deploy/proxy_params /etc/nginx/proxy_params
 COPY --from=frontend-build /app/dist /usr/share/nginx/html
